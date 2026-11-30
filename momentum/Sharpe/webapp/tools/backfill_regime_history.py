@@ -42,7 +42,7 @@ def regime_at(prices_df, nifty, tickers, k, cfg):
     score, detail = ml.compute_regime_score(
         n, mask, comp, prices_df=p, signal_weights=ml.DEFAULT_SIGNAL_WEIGHTS,
         min_n=int(cfg["min_n"]), max_n=int(cfg["max_n"]),
-        new_entry_threshold=ml.DEFAULT_NEW_ENTRY_THRESHOLD)
+        new_entry_threshold=ml.regime_band(cfg)[0], dyn_n_full_score=ml.regime_band(cfg)[1])
     return {"Composite": round(float(score), 4), "Breadth": round(detail["breadth_score"], 4),
             "Momentum": round(detail["momentum_score"], 4), "Dynamic N": detail["dynamic_n"]}
 

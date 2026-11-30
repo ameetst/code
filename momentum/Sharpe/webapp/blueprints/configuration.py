@@ -107,6 +107,14 @@ def save():
                                               get_int("rel_dd_breach_threshold", cfg["rel_dd_breach_threshold"])))
     new_cfg["hold_rank_buffer"] = int(configuration.clamp("hold_rank_buffer",
                                        get_int("hold_rank_buffer", cfg["hold_rank_buffer"])))
+    # Regime-score band: lower = entry gate, upper = score at which target N reaches max_n.
+    new_cfg["regime_entry_threshold"] = round(configuration.clamp(
+        "regime_entry_threshold", get_float("regime_entry_threshold", cfg["regime_entry_threshold"])), 4)
+    new_cfg["regime_full_score"] = round(configuration.clamp(
+        "regime_full_score", get_float("regime_full_score", cfg["regime_full_score"])), 4)
+    if new_cfg["regime_entry_threshold"] > new_cfg["regime_full_score"]:  # keep the band ordered
+        new_cfg["regime_entry_threshold"], new_cfg["regime_full_score"] = (
+            new_cfg["regime_full_score"], new_cfg["regime_entry_threshold"])
 
     configuration.save(new_cfg)
     ctx = _build_context(new_cfg, success="Configuration saved.")

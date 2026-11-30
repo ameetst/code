@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% set active_tab = "description" %}
+{% block content %}
+<h2>Description</h2>
+<p class="caption">How the strategy works: scoring, filters, regime score, position sizing, exits and configuration.
+  Figures marked as current come from the saved Configuration.</p>
+
+<div class="description">
+{% for s in sections %}
+<details class="expander" open id="{{ s.id }}">
+  <summary>{{ s.title }}</summary>
+  <div class="expander-body">
+    {% for b in s.blocks %}
+      {% if b.type == "p" %}<p>{{ inline(b.text)|safe }}</p>
+      {% elif b.type == "note" %}<p class="desc-note">{{ inline(b.text)|safe }}</p>
+      {% elif b.type == "ul" %}<ul>{% for i in b["items"] %}<li>{{ inline(i)|safe }}</li>{% endfor %}</ul>
+      {% elif b.type == "ol" %}<ol>{% for i in b["items"] %}<li>{{ inline(i)|safe }}</li>{% endfor %}</ol>
+      {% elif b.type == "formula" %}<pre class="desc-formula">{{ b.text }}</pre>
+      {% elif b.type == "table" %}
+      <table class="desc-table">
+        <thead><tr>{% for h in b.header %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for r in b.rows %}<tr>{% for cell in r %}<td>{{ inline(cell)|safe }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+      </table>
+      {% endif %}
+    {% endfor %}
+  </div>
+</details>
+{% endfor %}
+</div>
+{% endblock %}

@@ -28,6 +28,8 @@ FIELD_BOUNDS = {
     "circuit_threshold":       (5, 100),
     "rel_dd_breach_threshold": (-50, 0),
     "hold_rank_buffer":        (1, 5000),
+    "regime_entry_threshold":  (0.0, 1.0),    # lower limit of the regime-score band (entry gate)
+    "regime_full_score":       (0.05, 1.0),   # upper limit (score at which target N reaches max_n)
 }
 
 
@@ -126,11 +128,13 @@ def strategy_params(cfg: dict, universe: str) -> dict:
     max_n = int(cfg["max_n"])
     max_wt_pct = (1.0 / max_n) * 100.0 if max_n else 0.0
     ledger_path = config_store.positions_ledger_path(universe)
+    entry_gate, full_score = ml.regime_band(cfg)
     return {
         "RFR": "7.0%",
         "Windows": "12M / 9M / 6M / 3M",
         "Top N": f"Dynamic ({cfg['min_n']}–{cfg['max_n']})",
-        "Entry Gate": f"Regime score >= {ml.DEFAULT_NEW_ENTRY_THRESHOLD}",
+        "Entry Gate": f"Regime score >= {entry_gate:g}",
+        "Full-Size Score": f"Target N reaches Max Positions at regime score {full_score:g}",
         "Hold Lock": "28 days",
         "52H Filter": ">= -25%",
         "Rel 52H DD Exit": f"< {float(cfg['rel_dd_breach_threshold']):.0f}% (respects hold lock)",

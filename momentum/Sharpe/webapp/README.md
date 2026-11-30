@@ -159,6 +159,9 @@ Done:
   pixel widths too), plus a nested, opt-in "Load Yahoo Market Cap Data" button
   (`/rankings/cap-tier/yahoo`, ~15s live fetch across the universe, 24h cache, same
   opt-in shape as the dashboard's own button rather than fetching automatically).
+- **Description** (`/description`) — the strategy explained (scoring, eligibility filters, regime score, position sizing, exit rules,
+  Configuration reference, tab guide). The text lives in `Sharpe/strategy_description.py`, shared with both Streamlit dashboards;
+  figures that depend on Configuration (capital, positions, thresholds, regime band) are filled in from the saved config.
 - **Full Rankings** — eligibility filter, top-N range, sort-by, all three row-highlight rules
   (disqualified / Rel-52H-DD breach / within regime N) as CSS classes instead of a pandas Styler.
   Filters are a single `<form hx-get hx-trigger="change">` swapping `#full-table` — no page reload.

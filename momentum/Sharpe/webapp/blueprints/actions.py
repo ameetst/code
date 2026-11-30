@@ -52,7 +52,7 @@ def index():
         view.update({
             "n_exits": n_exits, "exit_triggers": exit_triggers, "exit_rows": exit_rows,
             "dynamic_n": dynamic_n, "allow_new": allow_new,
-            "regime_score": bundle.regime_score, "entry_threshold": ml.DEFAULT_NEW_ENTRY_THRESHOLD,
+            "regime_score": bundle.regime_score, "entry_threshold": ml.regime_band(cfg)[0],
             "n_current_holdings": n_current_holdings, "n_new_positions": n_new_positions,
             "entries_section": entries_section,
             "summary": {

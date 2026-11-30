@@ -27,6 +27,7 @@ FOLDER STRUCTURE
   ├── Sharpe.py                      (main script)
   ├── momentum_lib.py                (library)
   ├── sharpe_dashboard.py            (Streamlit dashboard)
+  ├── strategy_description.py        (text of the dashboards' Description tab, shared with the webapp)
   ├── <UNIVERSE>_updated.xlsx        (generated — prices + volume filled in)
   ├── <UNIVERSE>_rankings.xlsx       (output — ranked workbook; CALCS sheet also holds ATH, ATH_DATE, PCT_FROM_ATH)
   ├── ATH_cache.json                 (all-time-high closes per ticker; built and kept by Sharpe.py)
@@ -432,7 +433,13 @@ CONFIG PARAMETERS (top of Sharpe.py)
   --- DYNAMIC REGIME PARAMETERS ---
   MIN_N               5      Minimum portfolio size at lowest regime score
   MAX_N               25     Maximum portfolio size at highest regime score
-  NEW_ENTRY_THRESHOLD 0.40   Regime score below this -> no new buys
+  NEW_ENTRY_THRESHOLD 0.40   Regime score below this -> no new buys (lower limit of the regime band)
+  DYN_N_FULL_SCORE    0.75   Regime score at which the target N reaches MAX_N (upper limit of the band)
+                             Both limits are configurable: Configuration tab -> "Regime Score Band",
+                             saved as regime_entry_threshold / regime_full_score in
+                             dashboard_config.json and shared by Sharpe.py, both dashboards and the webapp.
+                             Defaults reproduce the previous fixed values; an inconsistent pair
+                             (lower > upper, or outside 0-1) falls back to the defaults.
   EMA50_BAND          0.10   ±10% band around EMA50 for signal normalisation
   EMA_TREND_BAND      0.05   ±5% band for EMA50 vs EMA200 trend signal
   SIGNAL_WEIGHTS      ema50=0.35, ema_trend=0.25, breadth=0.25, momentum=0.15

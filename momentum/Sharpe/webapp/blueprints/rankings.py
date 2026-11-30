@@ -33,6 +33,7 @@ def _view_model():
     max_n = int(cfg["max_n"])
     detail = bundle.regime_detail
     score = bundle.regime_score
+    entry_gate, _full_score = ml.regime_band(cfg)
 
     vix_value, vix_source = dhan_client.get_live_vix()
     adv, dec, ad_ratio = regime.compute_ad_ratio(bundle.prices_df)
@@ -49,13 +50,13 @@ def _view_model():
         "max_n": max_n,
         "regime": {
             "score": score,
-            "badge": rankings.regime_badge(score),
-            "emoji": {"high": "\U0001f7e2", "mid": "\U0001f7e1", "low": "\U0001f534"}[rankings.regime_badge(score)],
+            "badge": rankings.regime_badge(score, entry_gate),
+            "emoji": {"high": "\U0001f7e2", "mid": "\U0001f7e1", "low": "\U0001f534"}[rankings.regime_badge(score, entry_gate)],
             "dynamic_n": int(detail["dynamic_n"]),
             "allow_new": bool(detail["allow_new"]),
-            "entry_threshold": ml.DEFAULT_NEW_ENTRY_THRESHOLD,
+            "entry_threshold": entry_gate,
             "entry_label": "NEW BUYS ALLOWED" if detail["allow_new"]
-                           else f"NO NEW BUYS (< {ml.DEFAULT_NEW_ENTRY_THRESHOLD})",
+                           else f"NO NEW BUYS (< {entry_gate:g})",
             "eligible_52h": rankings.eligible_52h_count(bundle),
             "signals": [
                 {"label": regime.SIGNAL_LABELS.get(k, k), "weight_pct": regime.SIGNAL_WEIGHTS_PCT.get(k),
@@ -98,7 +99,7 @@ def index():
         # Same as the Streamlit dashboards on every load: record today's regime point
         # (a no-op if it's already stored). Never happens in the default read-only mode.
         regime.record_today(view["universe"], bundle.regime_score, bundle.regime_detail)
-    view["trend"] = _regime_trend_context(view["universe"], ml.DEFAULT_NEW_ENTRY_THRESHOLD)
+    view["trend"] = _regime_trend_context(view["universe"], ml.regime_band(cfg)[0])
     view["cap_tier"] = _cap_tier_dual_context(bundle)
     view.update(holdings_view.build(view["universe"], bundle))   # MTM boxes + Active Holdings
     return render_template("rankings.html", **view)

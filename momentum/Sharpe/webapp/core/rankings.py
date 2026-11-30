@@ -99,6 +99,7 @@ def get_bundle(cfg: dict) -> Bundle:
         str(path), _mtime(path), _mtime(STOCKDB_CSV),
         cfg["min_turnover"], cfg["min_cmp"], cfg["min_market_cap"], cfg["eq_series_filter"],
         cfg["circuit_filter_enabled"], cfg["circuit_threshold"], cfg["min_n"], cfg["max_n"],
+        *ml.regime_band(cfg),   # entry gate + full-size score: part of the cache key
     )
     with _cache_lock:  # also stops two first-requests from both paying the 11s compute
         if key in _cache:
@@ -126,7 +127,8 @@ def get_bundle(cfg: dict) -> Bundle:
             signal_weights=ml.DEFAULT_SIGNAL_WEIGHTS,
             min_n=int(cfg["min_n"]),
             max_n=int(cfg["max_n"]),
-            new_entry_threshold=ml.DEFAULT_NEW_ENTRY_THRESHOLD,
+            new_entry_threshold=ml.regime_band(cfg)[0],
+            dyn_n_full_score=ml.regime_band(cfg)[1],
         )
         bundle = Bundle(
             prices_df=prices_df,
@@ -178,10 +180,11 @@ def mean_volatility(ticker, prices_df):
     return float(np.mean(vols)) if vols else None
 
 
-def regime_badge(score: float) -> str:
-    if score >= 0.65:
+def regime_badge(score: float, entry_threshold: float = ml.DEFAULT_NEW_ENTRY_THRESHOLD) -> str:
+    """'high' (green) from max(0.65, entry gate); 'mid' (amber) from the entry gate; else 'low'."""
+    if score >= max(0.65, entry_threshold):
         return "high"
-    if score >= ml.DEFAULT_NEW_ENTRY_THRESHOLD:
+    if score >= entry_threshold:
         return "mid"
     return "low"
 

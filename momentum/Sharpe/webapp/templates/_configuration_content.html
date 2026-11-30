@@ -122,6 +122,22 @@
      28-day hold lock has passed. Entered manually — it does not scale with Max Positions. Shared
      with Sharpe.py once saved.</p>
 
+  <h4>Regime Score Band</h4>
+  <p class="caption">Lower and upper limits of the regime score. Below the lower limit no new buys are
+     made (exits still run). The target number of holdings scales linearly with the score and
+     reaches Max Positions at the upper limit. If the limits are entered the wrong way round they
+     are swapped on save.</p>
+  <div class="form-row">
+    <label>Lower limit — entry gate
+      <input type="number" name="regime_entry_threshold" min="0" max="1" step="0.05"
+             value="{{ '%.2f'|format(cfg.regime_entry_threshold) }}">
+    </label>
+    <label>Upper limit — full-size score
+      <input type="number" name="regime_full_score" min="0.05" max="1" step="0.05"
+             value="{{ '%.2f'|format(cfg.regime_full_score) }}">
+    </label>
+  </div>
+
   <div class="save-row">
     <button type="submit" class="btn-primary">Save Configuration</button>
     <button type="button" class="btn-primary" hx-post="{{ url_for('configuration.refresh_rankings') }}"

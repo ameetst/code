@@ -171,7 +171,8 @@ check("cash delete: ledger identical to baseline", load(f"{U}_cash_ledger.json")
 form = {"file": cfg["file"], "capital": str(int(cfg["capital"])), "min_n": str(cfg["min_n"]), "max_n": str(cfg["max_n"]),
         "min_turnover": str(cfg["min_turnover"]), "min_cmp": "55", "min_market_cap": str(int(cfg["min_market_cap"])),
         "circuit_threshold": str(cfg["circuit_threshold"]), "rel_dd_breach_threshold": str(cfg["rel_dd_breach_threshold"]),
-        "hold_rank_buffer": str(cfg["hold_rank_buffer"])}
+        "hold_rank_buffer": str(cfg["hold_rank_buffer"]),
+        "regime_entry_threshold": str(cfg["regime_entry_threshold"]), "regime_full_score": str(cfg["regime_full_score"])}
 for k in ("eq_series_filter", "circuit_filter_enabled"):
     if cfg[k]:
         form[k] = "on"

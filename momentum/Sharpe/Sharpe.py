@@ -159,7 +159,10 @@ MAX_WT_PCT            = MAX_WT * 100.0
 MAX_POSITION_SIZE_INR = PORTFOLIO_CAPITAL / MAX_N
 HOLD_RANK_BUFFER      = int(_saved_cfg["hold_rank_buffer"])   # exit rank threshold
 
-NEW_ENTRY_THRESHOLD = 0.40   # regime score below this — no new buys
+# Regime-score band, configurable in dashboard_config.json (Configuration tab):
+#   NEW_ENTRY_THRESHOLD — lower limit: regime score below this — no new buys
+#   DYN_N_FULL_SCORE    — upper limit: score at which the target N reaches MAX_N
+NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE = ml.regime_band(_saved_cfg)
 SIGNAL_WEIGHTS      = {      # must sum to 1.0
     "ema50_breadth":     0.35,   # % stocks > own EMA50
     "ema_trend_breadth": 0.25,   # % stocks with EMA50 > EMA200
@@ -510,6 +513,7 @@ result, regime_score, regime_detail = ml.compute_universe_rankings(
     min_n=MIN_N,
     max_n=MAX_N,
     new_entry_threshold=NEW_ENTRY_THRESHOLD,
+    dyn_n_full_score=DYN_N_FULL_SCORE,
 )
 dynamic_n  = regime_detail["dynamic_n"]
 allow_new  = regime_detail["allow_new"]
@@ -888,7 +892,8 @@ print(f"  Policies       : Weekly | {MIN_HOLD_DAYS}-Day Hold Lock | "
       f"52H% >= -25% | Rank buffer = {HOLD_RANK_BUFFER}")
 print(f"  Capital Model  : {PORTFOLIO_CAPITAL:,.0f} INR | {MAX_WT_PCT:.1f}% Cap "
       f"({MAX_POSITION_SIZE_INR:,.0f} INR) Vol Sizing | "
-      f"Cash yield {LIQUID_YIELD_PA*100:.0f}% p.a. | Entry threshold {NEW_ENTRY_THRESHOLD}")
+      f"Cash yield {LIQUID_YIELD_PA*100:.0f}% p.a. | "
+      f"Regime band {NEW_ENTRY_THRESHOLD:g} (entry) - {DYN_N_FULL_SCORE:g} (full N)")
 print(f"{'':=<100}")
 
 print(HEAD); print(SEP)

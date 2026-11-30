@@ -77,6 +77,11 @@ warnings.filterwarnings("ignore")
 
 CONFIG_FILENAME = "dashboard_config.json"
 
+# Regime-score band (see compute_regime_score). Both limits are configurable and saved in
+# dashboard_config.json; these are the defaults and the fallback for a missing/invalid value.
+DEFAULT_NEW_ENTRY_THRESHOLD = 0.40   # LOWER limit: regime score below this -> no new buys
+DEFAULT_DYN_N_FULL_SCORE    = 0.75   # UPPER limit: score at which dynamic_n saturates at max_n
+
 CONFIG_DEFAULTS = {
     "file":                    "N750_updated.xlsx",
     "capital":                 1_500_000,
@@ -90,6 +95,8 @@ CONFIG_DEFAULTS = {
     "circuit_threshold":       20,
     "rel_dd_breach_threshold": -20,
     "hold_rank_buffer":        50,    # exit rank threshold (rank > this, after the hold lock)
+    "regime_entry_threshold":  DEFAULT_NEW_ENTRY_THRESHOLD,  # regime score below this -> no new buys
+    "regime_full_score":       DEFAULT_DYN_N_FULL_SCORE,     # regime score at which target N reaches max_n
 }
 # Max Position Weight (%) / Max Position Size (INR) are derived from
 # capital / max_n (see Sharpe.py, sharpe_dashboard.py) — not stored here,
@@ -136,6 +143,31 @@ def save_config(config: dict, config_dir: str = None) -> Path:
     with open(config_path, "w") as f:
         json.dump(to_save, f, indent=2)
     return config_path
+
+
+def regime_band(cfg: dict = None) -> tuple:
+    """
+    (entry_threshold, full_score) — the lower and upper limits of the regime-score band — from a
+    config dict (e.g. load_config() or the dashboard's session values).
+
+      entry_threshold : regime score below this blocks new buys (existing positions still exit
+                        normally).
+      full_score      : regime score at which the target number of holdings reaches max_n; the
+                        target scales linearly from min_n at score 0 up to max_n at this score.
+
+    Missing, non-numeric or inconsistent values (outside 0..1, full_score <= 0, or
+    entry_threshold > full_score) fall back to the defaults, so a hand-edited config can never
+    produce a nonsensical band.
+    """
+    cfg = cfg or {}
+    try:
+        entry = float(cfg.get("regime_entry_threshold", DEFAULT_NEW_ENTRY_THRESHOLD))
+        full = float(cfg.get("regime_full_score", DEFAULT_DYN_N_FULL_SCORE))
+    except (TypeError, ValueError):
+        return DEFAULT_NEW_ENTRY_THRESHOLD, DEFAULT_DYN_N_FULL_SCORE
+    if not (0.0 <= entry <= 1.0 and 0.0 < full <= 1.0 and entry <= full):
+        return DEFAULT_NEW_ENTRY_THRESHOLD, DEFAULT_DYN_N_FULL_SCORE
+    return entry, full
 
 # ── DATA LOADING ──────────────────────────────────────────────────────────────
 
@@ -1356,8 +1388,8 @@ DEFAULT_SIGNAL_WEIGHTS = {
 }
 DEFAULT_MIN_N               = 5
 DEFAULT_MAX_N               = 25
-DEFAULT_NEW_ENTRY_THRESHOLD = 0.40
-DEFAULT_DYN_N_FULL_SCORE    = 0.75   # regime score at which dynamic_n saturates at max_n
+# DEFAULT_NEW_ENTRY_THRESHOLD / DEFAULT_DYN_N_FULL_SCORE (the regime-score band) are defined
+# next to CONFIG_DEFAULTS near the top of this module, and are configurable via regime_band().
 
 
 def compute_regime_score(
@@ -1498,6 +1530,7 @@ def compute_universe_rankings(
     min_n: int = None,
     max_n: int = None,
     new_entry_threshold: float = None,
+    dyn_n_full_score: float = None,
 ) -> tuple:
     """
     Single source-of-truth ranking pipeline shared by Sharpe.py and
@@ -1657,6 +1690,7 @@ def compute_universe_rankings(
         min_n=min_n,
         max_n=max_n,
         new_entry_threshold=new_entry_threshold,
+        dyn_n_full_score=dyn_n_full_score,
     )
 
     return result, regime_score, regime_detail

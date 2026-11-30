@@ -141,6 +141,19 @@ h3 { color: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: -.3px
   font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums;
 }
 .data-table tbody tr:last-child td { border-bottom: 0; }
+
+/* Description tab: prose and plain-text tables (not .data-table, so they are not click-sortable). */
+.description .expander-body { line-height: 1.55; font-size: 14px; color: var(--ink); }
+.description p { margin: 10px 0; }
+.description ul, .description ol { margin: 8px 0 12px; padding-left: 22px; }
+.description li { margin: 5px 0; }
+.description .desc-note { background: var(--surface2); border-left: 3px solid var(--accent); border-radius: 4px; padding: 8px 12px; }
+.description .desc-formula { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r-ctl); padding: 10px 14px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; overflow-x: auto; white-space: pre; margin: 10px 0; }
+.desc-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; margin: 10px 0 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; }
+.desc-table th { background: var(--surface2); color: var(--muted); text-align: left; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; padding: 8px 12px; border-bottom: 1px solid var(--border-strong); }
+.desc-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.desc-table tbody tr:last-child td { border-bottom: 0; }
+.desc-table td:first-child { font-weight: 600; white-space: nowrap; }
 .data-table tr.held-row td { background: var(--held-row); }
 .data-table tr.row-blocked td { background: var(--surface2); color: var(--faint); }
 .data-table tr.row-disqualified td { background: var(--surface); color: var(--faint); }

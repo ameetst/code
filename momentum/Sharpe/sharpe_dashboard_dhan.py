@@ -43,6 +43,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 import momentum_lib as ml
 import equity_chart
 import corr_matrix
+import strategy_description as sd
 
 # ── DHAN INTEGRATION ────────────────────────────────────────────────────────
 # dhan_datahq lives as a sibling checkout under the same Github root:
@@ -578,7 +579,8 @@ def sync_to_positions_ledger(ledger_path, active_holdings):
 
 
 # ── REGIME PARAMETERS (sourced from momentum_lib — single source of truth) ────
-NEW_ENTRY_THRESHOLD = ml.DEFAULT_NEW_ENTRY_THRESHOLD
+# NEW_ENTRY_THRESHOLD / DYN_N_FULL_SCORE (the regime-score band) are configurable and are
+# derived from session state in the Configuration block below.
 SIGNAL_WEIGHTS      = ml.DEFAULT_SIGNAL_WEIGHTS
 
 # ── CONFIGURATION (session-state driven, rendered in Config tab) ──────────────
@@ -624,6 +626,10 @@ if "cfg_rel_dd_breach_threshold" not in st.session_state:
     st.session_state.cfg_rel_dd_breach_threshold = _saved_cfg["rel_dd_breach_threshold"]
 if "cfg_hold_rank_buffer" not in st.session_state:
     st.session_state.cfg_hold_rank_buffer = _saved_cfg["hold_rank_buffer"]
+if "cfg_regime_entry_threshold" not in st.session_state:
+    st.session_state.cfg_regime_entry_threshold = _saved_cfg["regime_entry_threshold"]
+if "cfg_regime_full_score" not in st.session_state:
+    st.session_state.cfg_regime_full_score = _saved_cfg["regime_full_score"]
 
 # Derive runtime values from session state
 selected_file = st.session_state.cfg_file
@@ -654,6 +660,13 @@ circuit_filter_enabled = st.session_state.cfg_circuit_filter_enabled
 circuit_threshold     = int(st.session_state.cfg_circuit_threshold)
 rel_dd_breach_threshold = float(st.session_state.cfg_rel_dd_breach_threshold)
 hold_rank_buffer      = int(st.session_state.cfg_hold_rank_buffer)
+# Regime-score band: lower limit = entry gate, upper limit = score at which target N reaches MAX_N.
+# An inconsistent pair (e.g. entry gate above the full-size score) falls back to the defaults.
+_regime_band_in = (float(st.session_state.cfg_regime_entry_threshold),
+                   float(st.session_state.cfg_regime_full_score))
+NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE = ml.regime_band({
+    "regime_entry_threshold": _regime_band_in[0], "regime_full_score": _regime_band_in[1]})
+_regime_band_ok = (NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE) == _regime_band_in
 
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 RFR_ANNUAL   = 0.07
@@ -666,7 +679,8 @@ params = {
         "RFR":              "7.0%",
         "Windows":          "12M / 9M / 6M / 3M",
         "Top N":            f"Dynamic ({MIN_N}–{MAX_N})",
-        "Entry Gate":       f"Regime score >= {NEW_ENTRY_THRESHOLD}",
+        "Entry Gate":       f"Regime score >= {NEW_ENTRY_THRESHOLD:g}",
+        "Full-Size Score":  f"Target N reaches Max Positions at regime score {DYN_N_FULL_SCORE:g}",
         "Hold Lock":        "28 days",
         "52H Filter":       ">= -25%",
         "Rel 52H DD Exit":  f"< {rel_dd_breach_threshold:.0f}% (respects hold lock)",
@@ -693,7 +707,7 @@ def load_volume_data(filepath):
 def compute_all(_prices_df, _nifty_series, _stock_tickers, _volume_df,
                 _min_turnover_cr, _min_cmp, _min_market_cap, _eq_series_filter, _circuit_filter_enabled,
                 _circuit_threshold, _stockdb_csv, signal_weights, min_n, max_n,
-                new_entry_threshold):
+                new_entry_threshold, dyn_n_full_score):
     return ml.compute_universe_rankings(
         _prices_df, _nifty_series, _stock_tickers,
         volume_df=_volume_df,
@@ -711,6 +725,7 @@ def compute_all(_prices_df, _nifty_series, _stock_tickers, _volume_df,
         min_n=min_n,
         max_n=max_n,
         new_entry_threshold=new_entry_threshold,
+        dyn_n_full_score=dyn_n_full_score,
     )
 
 def load_ledger(path):
@@ -761,7 +776,7 @@ try:
         prices_df, nifty_series, stock_tickers, volume_df, min_turnover_cr, min_cmp, min_market_cap,
         eq_series_filter, circuit_filter_enabled, circuit_threshold,
         str(band_csv),
-        SIGNAL_WEIGHTS, MIN_N, MAX_N, NEW_ENTRY_THRESHOLD)
+        SIGNAL_WEIGHTS, MIN_N, MAX_N, NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE)
 except Exception as e:
     st.error(f"Error computing rankings: {e}"); st.stop()
 
@@ -887,7 +902,7 @@ else:
     n_exits = len(exit_triggers)
 
 # ── REGIME HEADER ─────────────────────────────────────────────────────────────
-if regime_score >= 0.65:
+if regime_score >= max(0.65, NEW_ENTRY_THRESHOLD):
     badge_cls, emoji = "score-high", "🟢"
 elif regime_score >= NEW_ENTRY_THRESHOLD:
     badge_cls, emoji = "score-mid",  "🟡"
@@ -1140,13 +1155,14 @@ _actions_dot = "🔴" if n_exits > 0 else "🟢"
 _tab_labels = ["Dashboard", f"{_actions_dot} Actions Monitor", "Tradelog"]
 if SHOW_CASH_LEDGER_TAB:
     _tab_labels.append("Cash Ledger")
-_tab_labels += ["Full Rankings", "Configuration", "Performance Tracker", "Co-relation Matrix"]
+_tab_labels += ["Full Rankings", "Configuration", "Performance Tracker", "Co-relation Matrix", "Description"]
 
 _tabs = iter(st.tabs(_tab_labels))
 tab_top, tab_exits, tab_tradelog = next(_tabs), next(_tabs), next(_tabs)
 if SHOW_CASH_LEDGER_TAB:
     tab_cash = next(_tabs)
-tab_calcs, tab_config, tab_perf, tab_corr = next(_tabs), next(_tabs), next(_tabs), next(_tabs)
+tab_calcs, tab_config, tab_perf, tab_corr, tab_desc = (next(_tabs), next(_tabs), next(_tabs), next(_tabs),
+                                                       next(_tabs))
 
 # ── TAB 1: DASHBOARD ─────────────────────────────────────────────────────
 with tab_top:
@@ -2228,6 +2244,32 @@ with tab_config:
              "with Max Positions. Shared with Sharpe.py once saved. Default: 50.")
 
     st.divider()
+    st.markdown("#### Regime Score Band")
+    st.caption("Lower and upper limits of the regime score. Below the lower limit no new buys "
+               "are made (exits still run). The target number of holdings scales linearly with "
+               "the score and reaches Max Positions at the upper limit.")
+    rb1, rb2 = st.columns(2)
+    with rb1:
+        st.number_input(
+            "Lower limit — entry gate", min_value=0.0, max_value=1.0, step=0.05, format="%.2f",
+            key="cfg_regime_entry_threshold",
+            help="Regime score below this blocks new buys. Default: 0.40.")
+    with rb2:
+        st.number_input(
+            "Upper limit — full-size score", min_value=0.05, max_value=1.0, step=0.05, format="%.2f",
+            key="cfg_regime_full_score",
+            help="Regime score at which the target N reaches Max Positions. Default: 0.75.")
+    if not _regime_band_ok:
+        st.warning(f"The lower limit must not exceed the upper limit — using the defaults "
+                   f"({ml.DEFAULT_NEW_ENTRY_THRESHOLD:g} / {ml.DEFAULT_DYN_N_FULL_SCORE:g}) "
+                   f"until this is fixed.")
+    else:
+        st.caption(f"Active band: **{NEW_ENTRY_THRESHOLD:g} – {DYN_N_FULL_SCORE:g}**  "
+                   f"(regime score now {regime_score:.2f} → {dynamic_n} holdings, "
+                   f"{'new buys allowed' if allow_new else 'no new buys'}). "
+                   f"Shared with Sharpe.py once saved.")
+
+    st.divider()
     st.markdown("#### Strategy Parameters (Read-only)")
 
     for k, v in params.items():
@@ -2254,6 +2296,8 @@ with tab_config:
                 "circuit_threshold":      int(st.session_state.cfg_circuit_threshold),
                 "rel_dd_breach_threshold": int(st.session_state.cfg_rel_dd_breach_threshold),
                 "hold_rank_buffer":       int(st.session_state.cfg_hold_rank_buffer),
+                "regime_entry_threshold": float(NEW_ENTRY_THRESHOLD),   # validated band (see ml.regime_band)
+                "regime_full_score":      float(DYN_N_FULL_SCORE),
             }
             try:
                 _saved_path = ml.save_config(_current_cfg, str(SCRIPT_DIR))
@@ -2396,6 +2440,26 @@ with tab_corr:
     else:
         st.markdown(f"<style>{corr_matrix.CSS}</style>", unsafe_allow_html=True)
         st.markdown(_corr_html, unsafe_allow_html=True)
+
+# ── TAB 9: DESCRIPTION ────────────────────────────────────────────────────────
+# Text lives in strategy_description.py (shared with the Flask webapp); the figures that depend on
+# Configuration are filled in from the ACTIVE settings above, so they follow unsaved edits too.
+with tab_desc:
+    st.markdown("## Description")
+    st.caption("How the strategy works: scoring, filters, regime score, position sizing, exits and "
+               "configuration. Figures marked as current come from the Configuration tab.")
+    _desc_cfg = {
+        "file": selected_file, "capital": capital, "min_n": MIN_N, "max_n": MAX_N,
+        "min_turnover": min_turnover_cr, "min_cmp": min_cmp, "min_market_cap": min_market_cap,
+        "eq_series_filter": eq_series_filter, "circuit_filter_enabled": circuit_filter_enabled,
+        "circuit_threshold": circuit_threshold, "rel_dd_breach_threshold": rel_dd_breach_threshold,
+        "hold_rank_buffer": hold_rank_buffer,
+        "regime_entry_threshold": NEW_ENTRY_THRESHOLD, "regime_full_score": DYN_N_FULL_SCORE,
+    }
+    for _sec in sd.build_sections(_desc_cfg, live={"regime_score": regime_score, "dynamic_n": dynamic_n,
+                                                   "allow_new": allow_new}):
+        with st.expander(_sec["title"], expanded=True):
+            st.markdown(sd.section_markdown(_sec))
 
 # ── ACTIONS ───────────────────────────────────────────────────────────────────
 st.divider()
