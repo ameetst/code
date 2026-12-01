@@ -344,3 +344,158 @@ def test_cached_live_price_overrides_the_dashboard_holdings_price(client, monkey
     html = client.get("/").data.decode()
     assert f"Rs {fake_price:,.2f}" in html
     assert "Live prices last refreshed" not in html     # no "refreshed from <source>" label any more
+
+
+def _all_positions_html(client):
+    html = client.get("/actions").data.decode()
+    return html.split("<h3>All Positions</h3>")[0], html.split("<h3>All Positions</h3>")[1].split("</table>")[0]
+
+
+def test_actions_monitor_has_a_sell_link_per_position_red_only_on_exit_rows(client):
+    import re
+    from webapp.core import actions, config_store
+    cfg = config_store.load_config()
+    ledger = actions.current_holdings(config_store.universe_name(config_store.resolve_file(cfg)))
+    before, table = _all_positions_html(client)
+    links = re.findall(r'<a class="(btn-sell[^"]*)" href="(/actions/sell/[^"]+)"', table)
+    assert len(links) == len(ledger)                                  # one Sell per position
+    assert "btn-sell" not in before                                   # not on the Exits / Entries tables
+    # red (btn-sell-exit) exactly on the rows whose trigger is an exit
+    rows = re.findall(r'<tr class="([^"]*)">(.*?)</tr>', table, re.S)
+    for row_class, body in rows:
+        exit_row = row_class in ("row-sell-immediate", "row-sell")
+        assert ("btn-sell-exit" in body) == exit_row, (row_class, body[:80])
+
+
+@pytest.fixture
+def fake_live(monkeypatch):
+    from webapp.core import dhan_client
+    calls = []
+
+    def fake(ticker, price=123.45, source="Dhan"):
+        calls.append(ticker)
+        return {"price": price, "source": source}
+    monkeypatch.setattr(dhan_client, "refresh_one_live_price", lambda t: fake(t))
+    return calls
+
+
+def _first_sell_path(client):
+    import re
+    _, table = _all_positions_html(client)
+    return re.search(r'href="(/actions/sell/[^"]+)"', table).group(1)
+
+
+def test_sell_fetches_the_live_price_and_prefills_a_sell(client, fake_live):
+    import re
+    path = _first_sell_path(client)
+    ticker = path.rsplit("/", 1)[1]
+    r = client.get(path)
+    assert r.status_code == 302 and fake_live == [ticker]
+    loc = r.headers["Location"]
+    assert loc.startswith("/tradelog?") and "action=SELL" in loc and "price=123.45" in loc and "price_src=Dhan" in loc
+    page = client.get(loc).data.decode()
+    assert f'value="{ticker}" selected' in page
+    assert 'value="SELL" selected' in page and 'value="BUY" selected' not in page
+    assert 'name="price" min="0.01" step="0.01" value="123.45"' in page
+    qty = re.search(r"qty=(\d+)", loc).group(1)
+    assert f'name="quantity" min="1" step="1" value="{qty}"' in page
+    assert "live Dhan price" in page
+
+
+def test_sell_falls_back_to_the_last_price_when_no_live_price(client, monkeypatch):
+    from webapp.core import dhan_client
+    monkeypatch.setattr(dhan_client, "refresh_one_live_price", lambda t: {"price": None, "source": None})
+    loc = client.get(_first_sell_path(client)).headers["Location"]
+    assert "price_src=close" in loc and "action=SELL" in loc
+    assert "Live price unavailable" in client.get(loc).data.decode()
+
+
+def test_sell_for_a_ticker_that_is_not_held_is_404(client, fake_live):
+    assert client.get("/actions/sell/NOTHELD123").status_code == 404 and fake_live == []
+
+
+def test_refresh_one_live_price_merges_into_the_cache(monkeypatch):
+    from webapp.core import dhan_client
+    monkeypatch.setattr(dhan_client, "_live_price_cache",
+                        {"value": {"prices": {"AAA": 10.0, "BBB": 20.0}, "source": "Dhan", "unmatched": []}})
+    monkeypatch.setattr(dhan_client, "refresh_live_prices",
+                        lambda tk: _store(dhan_client, {"prices": {"BBB": 25.0}, "source": "Dhan", "unmatched": []}))
+    out = dhan_client.refresh_one_live_price("BBB")
+    assert out == {"price": 25.0, "source": "Dhan"}
+    assert dhan_client.get_cached_live_prices()["prices"] == {"AAA": 10.0, "BBB": 25.0}   # AAA kept
+    monkeypatch.setattr(dhan_client, "refresh_live_prices",
+                        lambda tk: {"prices": {}, "source": None, "unmatched": ["BBB"]})
+    assert dhan_client.refresh_one_live_price("BBB") == {"price": None, "source": None}
+
+
+def _store(mod, result):
+    mod._live_price_cache["value"] = result      # what the real refresh_live_prices does on success
+    return result
+
+
+def test_trade_form_defaults_to_buy_without_an_action_param(client):
+    page = client.get("/tradelog").data.decode()
+    assert 'value="BUY" selected' in page and 'value="SELL" selected' not in page
+    assert 'value="BUY" selected' in client.get("/tradelog?action=bogus").data.decode()
+
+
+# ── Buy button on New Entry Candidates ───────────────────────────────────────────────────────────────
+
+def _entry_table(client):
+    html = client.get("/actions").data.decode()
+    if "New Entry Candidates" not in html:
+        return None
+    return html.split("New Entry Candidates")[1].split("</table>")[0]
+
+
+def test_new_entry_candidates_have_a_green_buy_link_per_row(client):
+    import re
+    table = _entry_table(client)
+    if table is None:
+        pytest.skip("no entry candidates right now")
+    rows = re.findall(r"<tr class=\"row-regime\">(.*?)</tr>", table, re.S)
+    assert rows and all('class="btn-buy" href="/actions/buy/' in r for r in rows)
+    assert "btn-sell" not in table
+
+
+def _first_buy(client):
+    import re
+    table = _entry_table(client)
+    if table is None:
+        pytest.skip("no entry candidates right now")
+    path = re.search(r'href="(/actions/buy/[^"]+)"', table).group(1)
+    inv = int(re.search(r"Rs ([\d,]+)</td>\s*<td>[\d,]+</td>", re.findall(r"<tr class=\"row-regime\">.*?</tr>", table, re.S)[0]).group(1).replace(",", ""))
+    return path, inv
+
+
+def test_buy_converts_the_suggested_amount_at_the_live_price(client, fake_live):
+    import re
+    path, inv = _first_buy(client)
+    ticker = path.rsplit("/", 1)[1]
+    r = client.get(path)
+    assert r.status_code == 302 and fake_live == [ticker]
+    loc = r.headers["Location"]
+    assert "action=BUY" in loc and "price=123.45" in loc and "price_src=Dhan" in loc
+    assert f"qty={int(inv // 123.45)}" in loc                       # amount / live price, rounded down
+    page = client.get(loc).data.decode()
+    assert f'value="{ticker}" selected' in page and 'value="BUY" selected' in page
+    assert "live Dhan price" in page
+
+
+def test_buy_falls_back_to_the_table_quantity_without_a_live_price(client, monkeypatch):
+    import re
+    from webapp.core import dhan_client
+    monkeypatch.setattr(dhan_client, "refresh_one_live_price", lambda t: {"price": None, "source": None})
+    path, _ = _first_buy(client)
+    table_qty = re.search(r"<td>([\d,]+)</td>\s*<td>[^<]*</td>\s*<td><a class=\"btn-buy\"", _entry_table(client)).group(1).replace(",", "")
+    loc = client.get(path).headers["Location"]
+    assert "price_src=close" in loc and f"qty={table_qty}" in loc and "action=BUY" in loc
+
+
+def test_buy_for_a_ticker_that_is_not_a_candidate_is_404(client, fake_live):
+    assert client.get("/actions/buy/NOTACANDIDATE1").status_code == 404 and fake_live == []
+    # a name already held is not an entry candidate either
+    import re
+    _, table = _all_positions_html(client)
+    held = re.search(r'/actions/sell/([^"]+)"', table).group(1)
+    assert client.get(f"/actions/buy/{held}").status_code == 404 and fake_live == []

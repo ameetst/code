@@ -184,7 +184,13 @@ Done:
   signal as the Streamlit tab label.
 - **Tradelog** — the Log New Transaction form and Transaction History with per-row **Edit** and multi-select
   **Delete**. Clicking an Active Holdings row on the **Dashboard** opens `/tradelog?ticker=..&qty=..&price=..`,
-  which prefills the form. Add/edit/delete are implemented against `core/tradelog.py`'s
+  which prefills the form. The **Actions Monitor**'s All Positions table has a **Sell** button per position that opens
+  `/actions/sell/<ticker>`: it fetches the live price (Dhan, Yahoo Finance fallback; last known price if neither answers) and redirects to
+  `/tradelog?ticker=..&action=SELL&qty=..&price=..&price_src=..` — SELL, the full position quantity and that price prefilled, with a note on the
+  form saying where the price came from. The button is solid red on rows with an exit signal, neutral otherwise.
+  The **New Entry Candidates** table has a green **Buy** button per candidate that works the same way via `/actions/buy/<ticker>`
+  (BUY, the suggested amount divided by the live price, rounded down, and the live price).
+  Add/edit/delete are implemented against `core/tradelog.py`'s
   `validate_tradelog_integrity` + `calculate_holdings_and_pnl` + `sync_to_positions_ledger`, gated behind
   `settings.READ_ONLY`. The Refresh Live Market Prices button lives on the Dashboard (`POST /dashboard/refresh-prices`).
 - **Cash Ledger** — deposit/withdrawal/dividend/interest/fee tracking, independent of stock

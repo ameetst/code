@@ -8,6 +8,9 @@ default, and a blocked write is an expected state here, not a server error.
 
 Active Holdings and the real-time MTM boxes live on the Dashboard. Clicking a holdings row
 there opens /tradelog?ticker=..&qty=..&price=.. , which prefills the Log New Transaction form.
+The Sell button on the Actions Monitor's All Positions table goes via /actions/sell/<ticker>, which fetches a
+live price and redirects here with &action=SELL&price_src=..; the Buy button on New Entry Candidates does the
+same via /actions/buy/<ticker> with &action=BUY.
 Every mutation (add, edit, delete) swaps the whole #tradelog-content div.
 """
 import datetime
@@ -31,7 +34,7 @@ def _effective_prices(bundle: rankings.Bundle) -> dict:
 
 
 def _build_context(universe: str, bundle: rankings.Bundle, *, form_ticker=None,
-                    form_qty=None, form_price=None, error=None, success=None,
+                    form_qty=None, form_price=None, form_action=None, form_price_src=None, error=None, success=None,
                     editing_id=None) -> dict:
     tl = tradelog.load_tradelog(universe)
 
@@ -54,7 +57,9 @@ def _build_context(universe: str, bundle: rankings.Bundle, *, form_ticker=None,
         "universe": universe,
         "history_rows": history_rows,
         "stock_tickers": stock_tickers,
-        "form": {"ticker": default_ticker, "qty": default_qty, "price": default_price},
+        "form": {"ticker": default_ticker, "qty": default_qty, "price": default_price,
+                 "action": form_action if form_action in ("BUY", "SELL") else "BUY",
+                 "price_src": form_price_src if form_price_src in ("Dhan", "Yahoo Finance", "close") else None},
         "error": error, "success": success,
         "editing_tx": editing_tx,
         "today": datetime.date.today().isoformat(),
@@ -76,6 +81,8 @@ def index():
         form_ticker=request.args.get("ticker"),     # set when a Dashboard holdings row was clicked
         form_qty=request.args.get("qty", type=int),
         form_price=request.args.get("price", type=float),
+        form_action=(request.args.get("action") or "").upper(),   # "SELL" from the Actions Monitor Sell button
+        form_price_src=request.args.get("price_src"),             # where that price came from
     )
     return render_template("tradelog.html", **ctx)
 

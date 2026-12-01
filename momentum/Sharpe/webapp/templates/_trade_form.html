@@ -16,8 +16,8 @@
     </label>
     <label>Action
       <select name="action">
-        <option value="BUY">BUY</option>
-        <option value="SELL">SELL</option>
+        <option value="BUY" {{ "selected" if form.action == "BUY" }}>BUY</option>
+        <option value="SELL" {{ "selected" if form.action == "SELL" }}>SELL</option>
       </select>
     </label>
     <label>Transaction Date
@@ -30,6 +30,10 @@
       <input type="number" name="price" min="0.01" step="0.01" value="{{ form.price }}">
     </label>
   </div>
+  {% if form.price_src %}
+  <p class="caption">{% if form.price_src == "close" %}Live price unavailable — price prefilled from the last known close. Check it before recording.
+    {% else %}Price prefilled from the live {{ form.price_src }} price at the time you clicked the button.{% endif %}</p>
+  {% endif %}
   <div>
     <button type="submit" class="btn-primary">Record Transaction</button>
     {% if read_only %}<span class="caption">Read-only preview — submitting will show why it's blocked.</span>{% endif %}

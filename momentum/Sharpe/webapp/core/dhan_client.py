@@ -116,6 +116,19 @@ def refresh_live_prices(tickers: list[str]) -> dict:
     return result
 
 
+def refresh_one_live_price(ticker: str) -> dict:
+    """Live LTP for a single ticker (the Actions Monitor's Sell button). Same sources as
+    refresh_live_prices(), but the fetched price is MERGED into the cache instead of replacing it, so
+    the other positions' last refreshed prices are kept. Returns {"price": float|None, "source": str|None}."""
+    previous = get_cached_live_prices()
+    result = refresh_live_prices([ticker])
+    price = result["prices"].get(ticker)
+    price = float(price) if price and price > 0 else None
+    if price and previous:
+        _live_price_cache["value"] = {**result, "prices": {**previous["prices"], **result["prices"]}}
+    return {"price": price, "source": result["source"] if price else None}
+
+
 def get_cached_live_prices() -> dict | None:
     return _live_price_cache.get("value")
 

@@ -61,7 +61,7 @@
       <table class="data-table">
         <thead>
           <tr><th>Ticker</th><th>Action</th><th>Rank</th><th>52H%</th>
-              <th>Inv. Amount</th><th>Qty to Purchase</th><th>Circuit Hits (UC/LC)</th></tr>
+              <th>Inv. Amount</th><th>Qty to Purchase</th><th>Circuit Hits (UC/LC)</th><th></th></tr>
         </thead>
         <tbody>
           {% for r in es.rows %}
@@ -72,10 +72,14 @@
             <td>Rs {{ "{:,.0f}".format(r.inv_amount) }}</td>
             <td>{{ "{:,.0f}".format(r.qty) }}</td>
             <td>{{ r.circuit_hits if r.circuit_hits is not none else "—" }}</td>
+            <td><a class="btn-buy" href="{{ url_for('actions.buy', ticker=r.ticker) }}"
+                   title="Fetch the live price and open the Tradelog tab with a BUY of {{ r.ticker }} prefilled">Buy</a></td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
+      <p class="caption">Buy fetches the live price and opens the Tradelog tab with this ticker, BUY, the suggested amount converted to
+        a quantity at that price, and the price filled in; adjust anything, then press Record Transaction.</p>
       <p class="caption">
         Available Cash: <strong>Rs {{ "{:,.0f}".format(es.available_cash) }}</strong> &nbsp;|&nbsp;
         Total Allocation: <strong>Rs {{ "{:,.0f}".format(es.total_allocation) }}</strong>
@@ -87,7 +91,7 @@
   <table class="data-table">
     <thead>
       <tr><th>Ticker</th><th>Action</th><th>Trigger</th><th>Rank</th><th>52H%</th>
-          <th>Rel 52H DD</th><th>Days Held</th><th>Entry Date</th><th>Unrealised P&amp;L</th></tr>
+          <th>Rel 52H DD</th><th>Days Held</th><th>Entry Date</th><th>Unrealised P&amp;L</th><th></th></tr>
     </thead>
     <tbody>
       {% for r in view.exit_rows %}
@@ -98,10 +102,14 @@
         <td>{{ r.rel_52h_dd if r.rel_52h_dd is not none else "—" }}</td>
         <td>{{ r.days_held }}</td><td>{{ r.entry_date }}</td>
         <td>Rs {{ "{:,.0f}".format(r.unrealised_pnl) }}</td>
+        <td><a class="btn-sell{{ ' btn-sell-exit' if r.is_exit }}" href="{{ url_for('actions.sell', ticker=r.ticker) }}"
+               title="Fetch the live price and open the Tradelog tab with a SELL of {{ r.qty }} {{ r.ticker }} prefilled">Sell</a></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  <p class="caption">Sell fetches the live price and opens the Tradelog tab with this ticker, SELL, the full position quantity and that price
+    filled in; adjust anything, then press Record Transaction. Red = an exit is signalled for the position.</p>
   <p class="caption">
     <strong>Positions:</strong> {{ view.summary.positions }} &nbsp;|&nbsp;
     <strong>52H Exits:</strong> {{ view.summary.n_52h_exits }} &nbsp;|&nbsp;

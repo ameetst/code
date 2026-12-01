@@ -143,6 +143,8 @@ def evaluate_exits(bundle: rankings.Bundle, cfg: dict, ledger: dict,
             "days_held": held_days,
             "entry_date": rec["entry_date"].isoformat(),
             "unrealised_pnl": round(unrealised_pnl, 0),
+            "qty": int(shares),                       # shown in the Sell button tooltip
+            "is_exit": "BREACH" in trigger or trigger == "RANK_EXIT",   # same test as exit_triggers below
         })
 
     exit_triggers = [r for r in rows if "BREACH" in r["trigger"] or "RANK_EXIT" in r["trigger"]]
