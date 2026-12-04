@@ -1,0 +1,5 @@
+# Python bytecode: recreated automatically
+__pycache__/
+
+# Backtest / ranking caches: rebuilt by the backtest scripts
+*.pkl
