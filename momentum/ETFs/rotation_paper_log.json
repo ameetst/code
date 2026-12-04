@@ -1,11 +1,11 @@
 {
   "state": {
     "start_capital": 1000000.0,
-    "cash": 666666.6666666667,
+    "cash": 645491.2445286439,
     "positions": {
       "GOLDBEES": {
-        "shares": 2876.5828196023494,
-        "entry_price": 115.87128,
+        "shares": 3109.2438921959374,
+        "entry_price": 114.98203517474148,
         "entry_date": "2026-10-27"
       }
     },
@@ -13,6 +13,10 @@
       {
         "date": "2026-10-27",
         "equity": 999314.7039254825
+      },
+      {
+        "date": "2026-11-27",
+        "equity": 968168.5756607383
       }
     ],
     "trades": [
@@ -25,11 +29,21 @@
         "value": 333313.3333333333,
         "pnl_pct": null,
         "reason": "initial allocation (2026-09-30 signal)"
+      },
+      {
+        "date": "2026-11-27",
+        "type": "BUY",
+        "ticker": "GOLDBEES",
+        "price": 103.98756,
+        "shares": 232.66107259358787,
+        "value": 24193.857245990075,
+        "pnl_pct": null,
+        "reason": "monthly rotation (2026-10-30 signal)"
       }
     ],
     "inception": "2026-10-27",
-    "last_signal": "2026-09-30",
-    "last_mtm": "2026-10-27"
+    "last_signal": "2026-10-30",
+    "last_mtm": "2026-11-27"
   },
   "config": {
     "UNIVERSE": [
@@ -134,7 +148,88 @@
         }
       ],
       "equity": 999314.7039254825
+    },
+    {
+      "signal_date": "2026-10-30",
+      "exec_date": "2026-11-27",
+      "lag_days": 28,
+      "late": true,
+      "targets": {
+        "GOLDBEES": 0.3333333333333333
+      },
+      "cash_weight": 0.6666666666666667,
+      "ranking": [
+        {
+          "ticker": "GOLDBEES",
+          "status": "OK",
+          "ret": 0.12211510371019574,
+          "rank": 1,
+          "abs_ok": true,
+          "selected": true
+        },
+        {
+          "ticker": "JUNIORBEES",
+          "status": "OK",
+          "ret": -0.02732124083414289,
+          "rank": 2,
+          "abs_ok": false,
+          "selected": true
+        },
+        {
+          "ticker": "MOM100",
+          "status": "OK",
+          "ret": -0.052663715463288074,
+          "rank": 3,
+          "abs_ok": false,
+          "selected": true
+        },
+        {
+          "ticker": "CPSEETF",
+          "status": "OK",
+          "ret": -0.05331613458024298,
+          "rank": 4,
+          "abs_ok": false,
+          "selected": false
+        },
+        {
+          "ticker": "BANKBEES",
+          "status": "OK",
+          "ret": -0.05961883855517869,
+          "rank": 5,
+          "abs_ok": false,
+          "selected": false
+        },
+        {
+          "ticker": "NIFTYBEES",
+          "status": "OK",
+          "ret": -0.10190625854058499,
+          "rank": 6,
+          "abs_ok": false,
+          "selected": false
+        },
+        {
+          "ticker": "HNGSNGBEES",
+          "status": "OK",
+          "ret": -0.19337887545980037,
+          "rank": 7,
+          "abs_ok": false,
+          "selected": false
+        }
+      ],
+      "trades": [
+        {
+          "date": "2026-11-27",
+          "type": "BUY",
+          "ticker": "GOLDBEES",
+          "price": 103.98756,
+          "shares": 232.66107259358787,
+          "value": 24193.857245990075,
+          "pnl_pct": null,
+          "reason": "monthly rotation (2026-10-30 signal)"
+        }
+      ],
+      "equity": 968168.5756607383
     }
   ],
-  "updated": "2026-10-28 12:08"
+  "updated": "2026-11-29 18:25"
 }

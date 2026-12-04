@@ -159,6 +159,8 @@ Done:
   pixel widths too), plus a nested, opt-in "Load Yahoo Market Cap Data" button
   (`/rankings/cap-tier/yahoo`, ~15s live fetch across the universe, 24h cache, same
   opt-in shape as the dashboard's own button rather than fetching automatically).
+- **Dashboard status strip** — the **Regime Universe** tile shows `A / B`: stocks the regime score is measured on / all stocks
+  in the universe, with the reason on hover (filtered universe, setting off, or fewer than 50 stocks passing).
 - **Description** (`/description`) — the strategy explained (scoring, eligibility filters, regime score, position sizing, exit rules,
   Configuration reference, tab guide). The text lives in `Sharpe/strategy_description.py`, shared with both Streamlit dashboards;
   figures that depend on Configuration (capital, positions, thresholds, regime band) are filled in from the saved config.

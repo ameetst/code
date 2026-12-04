@@ -1390,5 +1390,113 @@
     "qty_weighted": true,
     "price_date": "2026-11-20",
     "portfolio_nav_sma50": 108.4781
+  },
+  {
+    "date": "2026-11-23",
+    "portfolio_nav": 107.5076,
+    "benchmark_nav": 102.0909,
+    "portfolio_ret": -0.003554,
+    "benchmark_ret": -0.014141,
+    "n_held": 20,
+    "invested_frac": 0.667,
+    "qty_weighted": true,
+    "price_date": "2026-11-23",
+    "portfolio_nav_sma50": 108.4963
+  },
+  {
+    "date": "2026-11-25",
+    "portfolio_nav": 107.453,
+    "benchmark_nav": 103.2828,
+    "portfolio_ret": -0.000508,
+    "benchmark_ret": 0.011675,
+    "n_held": 20,
+    "invested_frac": 0.667,
+    "qty_weighted": true,
+    "price_date": "2026-11-25",
+    "portfolio_nav_sma50": 108.5198
+  },
+  {
+    "date": "2026-11-26",
+    "portfolio_nav": 107.7012,
+    "benchmark_nav": 103.5455,
+    "portfolio_ret": 0.00231,
+    "benchmark_ret": 0.002543,
+    "n_held": 20,
+    "invested_frac": 0.667,
+    "qty_weighted": true,
+    "price_date": "2026-11-26",
+    "portfolio_nav_sma50": 108.5315
+  },
+  {
+    "date": "2026-11-27",
+    "portfolio_nav": 108.3351,
+    "benchmark_nav": 102.9559,
+    "portfolio_ret": 0.005885,
+    "benchmark_ret": -0.005694,
+    "n_held": 20,
+    "invested_frac": 0.667,
+    "qty_weighted": true,
+    "price_date": "2026-11-27",
+    "portfolio_nav_sma50": 108.5334
+  },
+  {
+    "date": "2026-11-29",
+    "portfolio_nav": 108.347,
+    "benchmark_nav": 102.9559,
+    "portfolio_ret": 0.00011,
+    "benchmark_ret": 0.0,
+    "n_held": 20,
+    "invested_frac": 0.667,
+    "qty_weighted": true,
+    "price_date": "2026-11-27",
+    "portfolio_nav_sma50": 108.5337
+  },
+  {
+    "date": "2026-12-01",
+    "portfolio_nav": 110.086,
+    "benchmark_nav": 104.8494,
+    "portfolio_ret": 0.01605,
+    "benchmark_ret": 0.018391,
+    "n_held": 20,
+    "invested_frac": 0.667,
+    "qty_weighted": true,
+    "price_date": "2026-11-30",
+    "portfolio_nav_sma50": 108.5821
+  },
+  {
+    "date": "2026-12-02",
+    "portfolio_nav": 110.6771,
+    "benchmark_nav": 104.2433,
+    "portfolio_ret": 0.005369,
+    "benchmark_ret": -0.005781,
+    "n_held": 18,
+    "invested_frac": 0.6,
+    "qty_weighted": true,
+    "price_date": "2026-12-01",
+    "portfolio_nav_sma50": 108.6325
+  },
+  {
+    "date": "2026-12-03",
+    "portfolio_nav": 111.1963,
+    "benchmark_nav": 103.4072,
+    "portfolio_ret": 0.004691,
+    "benchmark_ret": -0.008021,
+    "n_held": 22,
+    "invested_frac": 0.733,
+    "qty_weighted": true,
+    "price_date": "2026-12-02",
+    "portfolio_nav_sma50": 108.6947
+  },
+  {
+    "date": "2026-12-04",
+    "portfolio_nav": 111.5745,
+    "benchmark_nav": 103.3855,
+    "portfolio_ret": 0.003401,
+    "benchmark_ret": -0.00021,
+    "n_held": 22,
+    "invested_frac": 0.733,
+    "qty_weighted": true,
+    "price_date": "2026-12-03",
+    "portfolio_nav_sma50": 108.8244
   }
 ]

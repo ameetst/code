@@ -1,0 +1,110 @@
+date,regime,held_before,themes,n_targets,n_new,n_kept,pool_new,pool_keep,eligible_total,flag,widened,max_theme_share
+2017-08-25,BULL,0,,0.0,0.0,0.0,0.0,0.0,196.0,POOL_THIN,False,0.0
+2017-09-29,BEAR,0,,,,,,,,,,
+2017-10-27,BULL,0,Nifty CPSE|Nifty Next 50|Nifty Dividend Opportunities 50|Nifty50 Value 20|Nifty Midcap 100,15.0,15.0,0.0,48.0,55.0,207.0,,False,0.3333333333333333
+2017-11-24,BULL,15,Nifty CPSE|Nifty Midcap 100|Nifty50 Value 20|Nifty Next 50|Nifty India Consumption,15.0,3.0,12.0,48.0,49.0,209.0,,False,0.3333333333333333
+2017-12-29,BULL,7,Nifty50 Value 20|Nifty Midcap 100|Nifty PSU Bank|Nifty Next 50|Nifty India Consumption,15.0,9.0,6.0,45.0,47.0,219.0,,False,0.3333333333333333
+2018-01-26,BULL,13,Nifty Midcap 100|Nifty50 Value 20|Nifty India Consumption|Nifty Next 50|Nifty Bank,15.0,3.0,12.0,48.0,48.0,225.0,,False,0.3333333333333333
+2018-02-23,BEAR,9,,,,,,,,,,
+2018-03-30,BEAR,3,,,,,,,,,,
+2018-04-27,BULL,3,Nifty India Consumption|Nifty Dividend Opportunities 50|Nifty 50|Nifty50 Value 20|Nifty Bank|Nifty Infrastructure,15.0,12.0,3.0,41.0,58.0,232.0,,True,0.3333333333333333
+2018-05-25,BEAR,15,,,,,,,,,,
+2018-06-29,BEAR,13,,,,,,,,,,
+2018-07-27,BULL,11,Nifty Bank|Nifty50 Value 20|Nifty 50|Nifty India Consumption|Nifty100 Low Volatility 30,15.0,6.0,9.0,40.0,49.0,189.0,,False,0.3333333333333333
+2018-08-31,BULL,13,Nifty50 Value 20|Nifty 50|Nifty Bank|Nifty India Consumption|Nifty100 Low Volatility 30,15.0,6.0,9.0,45.0,74.0,217.0,,False,0.3333333333333333
+2018-09-28,BEAR,15,,,,,,,,,,
+2018-10-26,BEAR,12,,,,,,,,,,
+2018-11-30,BULL,9,Nifty Infrastructure|Nifty50 Value 20|Nifty Bank|Nifty100 Low Volatility 30|Nifty 50|Nifty Midcap 100,15.0,7.0,8.0,61.0,62.0,155.0,,True,0.3333333333333333
+2018-12-28,BULL,14,Nifty PSU Bank|Nifty Infrastructure|Nifty India Consumption|Nifty Next 50|Nifty50 Value 20,15.0,8.0,7.0,45.0,49.0,158.0,,False,0.3333333333333333
+2019-01-25,BEAR,14,,,,,,,,,,
+2019-02-22,BEAR,9,,,,,,,,,,
+2019-03-29,BULL,5,Nifty Bank|Nifty50 Value 20|Nifty 50|Nifty CPSE|Nifty Dividend Opportunities 50,15.0,13.0,2.0,45.0,51.0,194.0,,False,0.3333333333333333
+2019-04-26,BULL,13,Nifty Bank|Nifty 50|Nifty50 Value 20|Nifty CPSE|Nifty Dividend Opportunities 50,15.0,2.0,13.0,49.0,54.0,193.0,,False,0.3333333333333333
+2019-05-31,BULL,12,Nifty CPSE|Nifty Bank|Nifty 50|Nifty Infrastructure|Nifty Dividend Opportunities 50,15.0,4.0,11.0,47.0,48.0,193.0,,False,0.3333333333333333
+2019-06-28,BULL,14,Nifty CPSE|Nifty Bank|Nifty 50|Nifty Infrastructure|Nifty Dividend Opportunities 50,15.0,2.0,13.0,51.0,52.0,193.0,,False,0.3333333333333333
+2019-07-26,BEAR,13,,,,,,,,,,
+2019-08-30,BEAR,5,,,,,,,,,,
+2019-09-27,BULL,5,Nifty India Consumption|Nifty100 Low Volatility 30|Nifty Next 50|Nifty Infrastructure|Nifty Bank,15.0,11.0,4.0,51.0,57.0,189.0,,False,0.3333333333333333
+2019-10-25,BULL,14,Nifty India Consumption|Nifty100 Low Volatility 30|Nifty Next 50|Nifty Infrastructure|Nifty50 Value 20,15.0,2.0,13.0,48.0,56.0,186.0,,False,0.3333333333333333
+2019-11-29,BULL,14,Nifty India Consumption|Nifty Next 50|Nifty Bank|Nifty Infrastructure|Nifty Midcap 100,15.0,5.0,10.0,77.0,84.0,192.0,,False,0.3333333333333333
+2019-12-27,BULL,15,Nifty Bank|Nifty 50|Nifty Midcap 100|Nifty200 Quality 30|Nifty50 Value 20,15.0,4.0,11.0,77.0,84.0,198.0,,False,0.2
+2020-01-31,BEAR,14,,,,,,,,,,
+2020-02-28,BEAR,10,,,,,,,,,,
+2020-03-27,BEAR,3,,,,,,,,,,
+2020-04-24,BEAR,2,,,,,,,,,,
+2020-05-29,BULL,2,Nifty India Consumption|Nifty100 Low Volatility 30|Nifty Dividend Opportunities 50|Nifty Infrastructure|Nifty50 Value 20|Nifty 100|Nifty Midcap 150,15.0,13.0,2.0,64.0,64.0,121.0,,True,0.3333333333333333
+2020-06-26,BULL,15,Nifty Infrastructure|Nifty Midcap 150|Nifty Next 50|Nifty50 Value 20|Nifty100 Low Volatility 30,15.0,1.0,14.0,62.0,64.0,152.0,,False,0.3333333333333333
+2020-07-31,BULL,11,Nifty50 Value 20|Nifty 50|Nifty Infrastructure|Nifty Midcap 150|Nifty100 Low Volatility 30,15.0,8.0,7.0,58.0,62.0,155.0,,False,0.3333333333333333
+2020-08-28,BULL,15,Nifty Midcap 150|Nifty50 Value 20|Nifty 50|Nifty100 Low Volatility 30|Nifty200 Quality 30,15.0,4.0,11.0,56.0,57.0,171.0,,False,0.3333333333333333
+2020-09-25,BEAR,14,,,,,,,,,,
+2020-10-30,BULL,9,Nifty100 Low Volatility 30|Nifty Midcap 150|Nifty200 Quality 30|Nifty 50|Nifty Infrastructure,15.0,7.0,8.0,60.0,62.0,194.0,,False,0.3333333333333333
+2020-11-27,BULL,13,Nifty Private Bank|Nifty100 Low Volatility 30|Nifty Midcap 150|Nifty 50|Nifty200 Quality 30,15.0,3.0,12.0,65.0,68.0,203.0,,False,0.3333333333333333
+2020-12-25,BULL,14,Nifty Bank|Nifty 50|Nifty100 Low Volatility 30|Nifty Midcap 150|Nifty200 Quality 30,15.0,1.0,14.0,60.0,64.0,185.0,,False,0.26666666666666666
+2021-01-29,BEAR,14,,,,,,,,,,
+2021-02-26,BULL,9,Nifty PSU Bank|Nifty Midcap 150|Nifty Infrastructure|Nifty 100|Nifty CPSE,15.0,7.0,8.0,62.0,63.0,186.0,,False,0.3333333333333333
+2021-03-26,BEAR,14,,,,,,,,,,
+2021-04-30,BULL,13,Nifty Midcap 150|Nifty CPSE|Nifty Dividend Opportunities 50|Nifty Next 50|Nifty Infrastructure,15.0,5.0,10.0,56.0,56.0,215.0,,False,0.3333333333333333
+2021-05-28,BULL,14,Nifty Midcap 100|Nifty Next 50|Nifty CPSE|Nifty100 Low Volatility 30|Nifty Dividend Opportunities 50,15.0,2.0,13.0,43.0,48.0,218.0,,False,0.26666666666666666
+2021-06-25,BULL,13,Nifty Midcap 150|Nifty Next 50|Nifty100 Low Volatility 30|Nifty CPSE|Nifty IT,15.0,5.0,10.0,46.0,50.0,210.0,,False,0.3333333333333333
+2021-07-30,BULL,11,Nifty Midcap 150|Nifty IT|Nifty Next 50|Nifty200 Quality 30|Nifty CPSE|Nifty100 Low Volatility 30|Nifty PSU Bank,15.0,8.0,7.0,38.0,38.0,201.0,POOL_THIN,True,0.3333333333333333
+2021-08-27,BULL,11,Nifty IT|Nifty Alpha Low-Volatility 30|Nifty200 Quality 30|Nifty Dividend Opportunities 50|Nifty100 Low Volatility 30|Nifty 50|Nifty Midcap 150,15.0,7.0,8.0,56.0,56.0,210.0,,True,0.3333333333333333
+2021-09-24,BULL,14,Nifty IT|Nifty Alpha Low-Volatility 30|Nifty200 Quality 30|Nifty100 Low Volatility 30|Nifty 50|Nifty India Consumption|Nifty Dividend Opportunities 50,15.0,5.0,10.0,42.0,42.0,247.0,,True,0.3333333333333333
+2021-10-29,BULL,9,Nifty IT|Nifty 50|Nifty Infrastructure|Nifty200 Quality 30|Nifty India Consumption|Nifty CPSE|Nifty Midcap 150,15.0,9.0,6.0,59.0,59.0,229.0,,True,0.26666666666666666
+2021-11-26,BEAR,14,,,,,,,,,,
+2021-12-31,BULL,6,Nifty IT|Nifty PSU Bank|Nifty CPSE|Nifty Midcap 150|Nifty50 Value 20|Nifty Infrastructure|Nifty200 Quality 30,15.0,9.0,6.0,38.0,38.0,190.0,POOL_THIN,True,0.3333333333333333
+2022-01-28,BEAR,13,,,,,,,,,,
+2022-02-25,BEAR,5,,,,,,,,,,
+2022-03-25,BULL,4,Nifty CPSE|Nifty PSU Bank|Nifty50 Value 20|Nifty Dividend Opportunities 50|Nifty IT|Nifty 50|Nifty Infrastructure,15.0,13.0,2.0,21.0,21.0,176.0,POOL_THIN,True,0.26666666666666666
+2022-04-29,BEAR,14,,,,,,,,,,
+2022-05-27,BEAR,1,,,,,,,,,,
+2022-06-24,BEAR,1,,,,,,,,,,
+2022-07-29,BULL,1,Nifty FMCG|Nifty India Consumption|Nifty Financial Services|Nifty PSU Bank|Nifty200 Quality 30|Nifty100 Low Volatility 30|Nifty Midcap 150,15.0,15.0,0.0,57.0,57.0,200.0,,True,0.3333333333333333
+2022-08-26,BULL,15,Nifty FMCG|Nifty India Consumption|Nifty PSU Bank|Nifty Financial Services|Nifty Midcap 150|Nifty Next 50,15.0,4.0,11.0,47.0,51.0,203.0,,True,0.3333333333333333
+2022-09-30,BEAR,14,,,,,,,,,,
+2022-10-28,BULL,11,Nifty PSU Bank|Nifty CPSE|Nifty FMCG|Nifty India Consumption|Nifty Financial Services|Nifty Alpha Low-Volatility 30|Nifty Midcap 150,15.0,8.0,7.0,46.0,46.0,221.0,,True,0.3333333333333333
+2022-11-25,BULL,14,Nifty PSU Bank|Nifty Financial Services|Nifty CPSE|Nifty 50|Nifty Alpha Low-Volatility 30|Nifty FMCG|Nifty Dividend Opportunities 50,15.0,9.0,6.0,34.0,34.0,235.0,POOL_THIN,True,0.3333333333333333
+2022-12-30,BEAR,10,,,,,,,,,,
+2023-01-27,BEAR,7,,,,,,,,,,
+2023-02-24,BEAR,2,,,,,,,,,,
+2023-03-31,BEAR,2,,,,,,,,,,
+2023-04-28,BULL,2,Nifty CPSE|Nifty FMCG|Nifty Bank|Nifty Financial Services|Nifty Infrastructure|Nifty Alpha Low-Volatility 30|Nifty Dividend Opportunities 50,15.0,13.0,2.0,38.0,38.0,262.0,POOL_THIN,True,0.2
+2023-05-26,BULL,11,Nifty FMCG|Nifty CPSE|Nifty Midcap 100|Nifty200 Momentum 30|Nifty Alpha Low-Volatility 30,15.0,10.0,5.0,53.0,62.0,274.0,,False,0.3333333333333333
+2023-06-30,BULL,12,Nifty Auto|Nifty FMCG|Nifty Midcap 100|Nifty India Consumption|Nifty Alpha 50,15.0,4.0,11.0,58.0,63.0,286.0,,False,0.3333333333333333
+2023-07-28,BULL,11,Nifty Alpha 50|Nifty Midcap 100|Nifty Auto|Nifty Healthcare|Nifty Next 50,15.0,7.0,8.0,67.0,74.0,332.0,,False,0.26666666666666666
+2023-08-25,BULL,11,Nifty Pharma|Nifty Alpha 50|Nifty Midcap 150|Nifty Auto|Nifty India Digital,15.0,9.0,6.0,64.0,69.0,308.0,,False,0.3333333333333333
+2023-09-29,BULL,14,Nifty Midcap 100|Nifty Alpha 50|Nifty CPSE|Nifty PSU Bank|Nifty Pharma,15.0,5.0,10.0,51.0,63.0,317.0,,False,0.3333333333333333
+2023-10-27,BEAR,11,,,,,,,,,,
+2023-11-24,BULL,3,Nifty CPSE|Nifty Alpha 50|Nifty Financial Services ex-Bank|Nifty Midcap 100|Nifty India Digital,15.0,12.0,3.0,56.0,59.0,302.0,,False,0.3333333333333333
+2023-12-29,BULL,14,Nifty CPSE|Nifty Alpha Low-Volatility 30|Nifty Dividend Opportunities 50|Nifty Infrastructure|Nifty200 Momentum 30,15.0,8.0,7.0,46.0,47.0,316.0,,False,0.3333333333333333
+2024-01-26,BULL,13,Nifty CPSE|Nifty Alpha 50|Nifty Infrastructure|Nifty Next 50|Nifty Dividend Opportunities 50,15.0,4.0,11.0,52.0,70.0,289.0,,False,0.3333333333333333
+2024-02-23,BULL,13,Nifty CPSE|Nifty PSU Bank|Nifty Infrastructure|Nifty Alpha Low-Volatility 30|Nifty Next 50,15.0,2.0,13.0,44.0,56.0,293.0,,False,0.26666666666666666
+2024-03-29,BULL,14,Nifty CPSE|Nifty PSU Bank|Nifty Alpha Low-Volatility 30|Nifty Next 50|Nifty Infrastructure,15.0,4.0,11.0,53.0,65.0,308.0,,False,0.3333333333333333
+2024-04-26,BULL,13,Nifty Next 50|Nifty CPSE|Nifty PSU Bank|Nifty Alpha Low-Volatility 30|Nifty200 Momentum 30,15.0,4.0,11.0,62.0,71.0,313.0,,False,0.3333333333333333
+2024-05-31,BULL,13,Nifty Next 50|Nifty200 Momentum 30|Nifty CPSE|Nifty Alpha 50|Nifty India Consumption,15.0,6.0,9.0,67.0,88.0,301.0,,False,0.3333333333333333
+2024-06-28,BULL,13,Nifty Next 50|Nifty Midcap150 Quality 50|Nifty Alpha 50|Nifty200 Momentum 30|Nifty India Consumption,15.0,6.0,9.0,72.0,165.0,310.0,,False,0.3333333333333333
+2024-07-26,BULL,15,Nifty Midcap150 Quality 50|Nifty India Consumption|Nifty Next 50|Nifty Alpha 50|Nifty Midcap 50,15.0,3.0,12.0,69.0,74.0,308.0,,False,0.26666666666666666
+2024-08-30,BULL,7,Nifty India Digital|Nifty IT|Nifty Pharma|Nifty200 Quality 30|Nifty India Consumption,15.0,10.0,5.0,42.0,43.0,310.0,,False,0.3333333333333333
+2024-09-27,BULL,14,Nifty Healthcare|Nifty India Consumption|Nifty200 Quality 30|Nifty India Digital|Nifty IT,15.0,5.0,10.0,43.0,46.0,326.0,,False,0.3333333333333333
+2024-10-25,BEAR,11,,,,,,,,,,
+2024-11-29,BEAR,3,,,,,,,,,,
+2024-12-27,BEAR,2,,,,,,,,,,
+2025-01-31,BEAR,1,,,,,,,,,,
+2025-02-28,BEAR,0,,,,,,,,,,
+2025-03-28,BULL,0,Nifty Financial Services|Nifty Private Bank|Nifty Commodities|Nifty CPSE|Nifty50 Equal Weight|Nifty Healthcare,15.0,15.0,0.0,47.0,48.0,250.0,,True,0.3333333333333333
+2025-04-25,BULL,15,Nifty Financial Services|Nifty Private Bank|Nifty Commodities|Nifty CPSE|Nifty 50|Nifty Infrastructure|Nifty India Consumption,15.0,4.0,11.0,39.0,39.0,259.0,POOL_THIN,True,0.3333333333333333
+2025-05-30,BULL,9,Nifty Financial Services ex-Bank|Nifty Private Bank|Nifty PSE|Nifty Infrastructure|Nifty Commodities,15.0,13.0,2.0,42.0,160.0,290.0,,False,0.3333333333333333
+2025-06-27,BULL,13,Nifty Financial Services ex-Bank|Nifty Bank|Nifty Smallcap 250|Nifty Midcap 100|Nifty MidSmallcap400 Momentum Quality 100,15.0,11.0,4.0,116.0,119.0,314.0,,False,0.3333333333333333
+2025-07-25,BEAR,12,,,,,,,,,,
+2025-08-29,BEAR,4,,,,,,,,,,
+2025-09-26,BEAR,2,,,,,,,,,,
+2025-10-31,BULL,0,Nifty Auto|Nifty Metal|Nifty PSU Bank|Nifty India Manufacturing|Nifty200 Value 30,15.0,15.0,0.0,51.0,61.0,339.0,,False,0.3333333333333333
+2025-11-28,BULL,15,Nifty PSU Bank|Nifty200 Value 30|Nifty Auto|Nifty Metal|Nifty Financial Services ex-Bank,15.0,6.0,9.0,55.0,70.0,359.0,,False,0.3333333333333333
+2025-12-26,BULL,14,Nifty PSU Bank|Nifty200 Value 30|Nifty Dividend Opportunities 50|Nifty Top 10 Equal Weight|Nifty Financial Services ex-Bank,15.0,2.0,13.0,53.0,61.0,350.0,,False,0.26666666666666666
+2026-01-30,BEAR,15,,,,,,,,,,
+2026-02-27,BEAR,12,,,,,,,,,,
+2026-03-27,BEAR,7,,,,,,,,,,
+2026-04-24,BULL,6,Nifty CPSE|Nifty Metal|Nifty India Defence|Nifty Capital Markets|Nifty Commodities,15.0,11.0,4.0,42.0,59.0,360.0,,False,0.3333333333333333
+2026-05-29,BULL,13,Nifty Capital Markets|Nifty India Defence|Nifty Metal|Nifty Pharma|Nifty MidSmallcap400 Momentum Quality 100,15.0,5.0,10.0,79.0,89.0,356.0,,False,0.26666666666666666
+2026-06-26,BULL,11,Nifty Capital Markets|Nifty India Defence|Nifty Smallcap 250|Nifty Smallcap250 Momentum Quality 100|Nifty Pharma,15.0,5.0,10.0,108.0,131.0,370.0,,False,0.3333333333333333
+2026-07-31,BULL,11,Nifty Pharma|Nifty Realty|Nifty Smallcap 250|Nifty Smallcap250 Momentum Quality 100|Nifty EV & New Age Automotive,15.0,5.0,10.0,108.0,122.0,388.0,,False,0.3333333333333333
+2026-08-21,BULL,14,Nifty India Internet|Nifty Pharma|Nifty Realty|Nifty India Non-Cyclical Consumer|Nifty Smallcap 250,15.0,2.0,13.0,95.0,107.0,387.0,,False,0.3333333333333333

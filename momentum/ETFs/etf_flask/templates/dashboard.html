@@ -72,6 +72,7 @@
     <button class="tab-btn" data-tab="config" role="tab">Configuration</button>
     <button class="tab-btn" data-tab="tradelog" role="tab">Tradelog &amp; MTM</button>
     <button class="tab-btn" data-tab="rotation" role="tab">Rotation Sleeve (paper)</button>
+    <button class="tab-btn" data-tab="description" role="tab">Description</button>
   </nav>
 
   <!-- ═════════ TAB 1: CURRENT RECOMMENDATION ═════════ -->
@@ -525,6 +526,11 @@
       </div>
     </div>
     {% endif %}
+  </section>
+
+  <!-- ═════════ TAB 6: DESCRIPTION ═════════ -->
+  <section class="tab-panel" id="tab-description" role="tabpanel">
+    {% include '_description.html' %}
   </section>
 
   <!-- Edit-transaction dialog -->

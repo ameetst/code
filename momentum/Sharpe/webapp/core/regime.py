@@ -87,6 +87,8 @@ def record_today(universe: str, score: float, detail: dict, today: datetime.date
         "Momentum":  round(detail.get("momentum_score", 0.0), 4),
         "Dynamic N": detail.get("dynamic_n", 0),
     }
+    if detail.get("regime_universe", "whole") == "filtered":
+        entry["Regime Universe"] = "filtered"   # absent = whole universe (the original definition)
     for i, h in enumerate(history):
         if h.get("date") == today_str:
             if h == entry:

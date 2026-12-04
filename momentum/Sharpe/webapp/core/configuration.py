@@ -135,6 +135,8 @@ def strategy_params(cfg: dict, universe: str) -> dict:
         "Top N": f"Dynamic ({cfg['min_n']}–{cfg['max_n']})",
         "Entry Gate": f"Regime score >= {entry_gate:g}",
         "Full-Size Score": f"Target N reaches Max Positions at regime score {full_score:g}",
+        "Regime Universe": ("Liquidity-filtered (MDTV + min CMP + min market cap)"
+                            if cfg.get("regime_on_filtered_universe") else "Whole universe"),
         "Hold Lock": "28 days",
         "52H Filter": ">= -25%",
         "Rel 52H DD Exit": f"< {float(cfg['rel_dd_breach_threshold']):.0f}% (respects hold lock)",

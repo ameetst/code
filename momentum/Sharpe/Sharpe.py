@@ -163,6 +163,9 @@ HOLD_RANK_BUFFER      = int(_saved_cfg["hold_rank_buffer"])   # exit rank thresh
 #   NEW_ENTRY_THRESHOLD — lower limit: regime score below this — no new buys
 #   DYN_N_FULL_SCORE    — upper limit: score at which the target N reaches MAX_N
 NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE = ml.regime_band(_saved_cfg)
+# Regime score universe (Configuration tab): False = whole universe, True = only stocks that pass
+# MDTV + min CMP + min market cap. Ranking, entries and exits are unaffected either way.
+REGIME_FILTERED_UNIVERSE = bool(_saved_cfg.get("regime_on_filtered_universe", False))
 SIGNAL_WEIGHTS      = {      # must sum to 1.0
     "ema50_breadth":     0.35,   # % stocks > own EMA50
     "ema_trend_breadth": 0.25,   # % stocks with EMA50 > EMA200
@@ -514,6 +517,7 @@ result, regime_score, regime_detail = ml.compute_universe_rankings(
     max_n=MAX_N,
     new_entry_threshold=NEW_ENTRY_THRESHOLD,
     dyn_n_full_score=DYN_N_FULL_SCORE,
+    regime_filtered_universe=REGIME_FILTERED_UNIVERSE,
 )
 dynamic_n  = regime_detail["dynamic_n"]
 allow_new  = regime_detail["allow_new"]
@@ -548,6 +552,10 @@ print(f"  Regime Score  : {regime_score:.2f}  "
       f"Mom={regime_detail['momentum_score']:.2f})")
 print(f"  Dynamic N     : {dynamic_n}  "
       f"({'NEW BUYS ALLOWED' if allow_new else 'NO NEW BUYS  (score < ' + str(NEW_ENTRY_THRESHOLD) + ')'}  )")
+print(f"  Regime basis  : {regime_detail['regime_universe']} ({regime_detail['regime_universe_n']} stocks)  |  "
+      f"whole {regime_detail['whole_score']:.2f} / N={regime_detail['whole_dynamic_n']}  vs  "
+      f"filtered {regime_detail['filtered_score']:.2f} / N={regime_detail['filtered_dynamic_n']} "
+      f"({regime_detail['filtered_universe_n']} stocks)")
 
 # -- EXIT EVALUATION -----------------------------------------------------------
 #

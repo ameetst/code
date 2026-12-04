@@ -1,0 +1,73 @@
+index,file,n,status
+Nifty Private Bank,ind_nifty_privatebanklist,10,OK
+Nifty PSU Bank,ind_niftypsubanklist,12,OK
+Nifty Financial Services,ind_niftyfinancelist,20,OK
+Nifty Financial Services ex-Bank,ind_niftyfinancialservicesexbank_list,30,OK
+Nifty Pharma,ind_niftypharmalist,20,OK
+Nifty Healthcare,ind_niftyhealthcarelist,20,OK
+Nifty IT,ind_niftyitlist,10,OK
+Nifty Auto,ind_niftyautolist,15,OK
+Nifty Metal,ind_niftymetallist,15,OK
+Nifty Realty,ind_niftyrealtylist,10,OK
+Nifty Oil & Gas,ind_niftyoilgaslist,15,OK
+Nifty Energy,ind_niftyenergylist,40,OK
+Nifty FMCG,ind_niftyfmcglist,15,OK
+Nifty Infrastructure,ind_niftyinfralist,30,OK
+Nifty PSE,ind_niftypselist,20,OK
+Nifty CPSE,ind_niftycpselist,11,OK
+Nifty India Consumption,ind_niftyconsumptionlist,30,OK
+Nifty MNC,ind_niftymnclist,30,OK
+Nifty Services Sector,ind_niftyservicelist,30,OK
+Nifty Commodities,ind_niftycommoditieslist,30,OK
+Nifty India Manufacturing,ind_niftyindiamanufacturing_list,77,OK
+Nifty India Defence,ind_niftyindiadefence_list,22,OK
+Nifty India Tourism,ind_niftyindiatourism_list,11,OK
+Nifty India Digital,ind_niftyindiadigital_list,50,OK
+Nifty Midcap 50,ind_niftymidcap50list,50,OK
+Nifty Midcap 100,ind_niftymidcap100list,100,OK
+Nifty Smallcap 100,ind_niftysmallcap100list,100,OK
+Nifty LargeMidcap 250,ind_niftylargemidcap250list,250,OK
+Nifty MidSmallcap400,ind_niftymidsmallcap400list,401,OK
+Nifty Microcap 250,ind_niftymicrocap250_list,251,OK
+Nifty Midcap150 Quality 50,ind_niftymidcap150quality50list,50,OK
+Nifty Capital Markets,ind_niftyCapitalMarkets_list,17,OK
+Nifty500 Healthcare,ind_nifty500Healthcare_list,44,OK
+Nifty Chemicals,ind_niftyChemicals_list,20,OK
+Nifty Cement,ind_niftyCement_list,12,OK
+Nifty India Railways PSU,ind_niftyIndiaRailwaysPSU_list,17,OK
+Nifty India Internet,ind_niftyIndiaInternet_list,23,OK
+Nifty Total Market,ind_niftyTotalMarket_list,752,OK
+Nifty200 Alpha 30,ind_nifty200Alpha30_list,30,OK
+Nifty100 Low Volatility 30,ind_nifty100LowVolatility30list,30,OK
+Nifty500 Low Volatility 50,ind_nifty500LowVolatility50_list,50,OK
+Nifty200 Momentum 30,ind_nifty200Momentum30_list,30,OK
+Nifty Midcap150 Momentum 50,ind_niftyMidcap150Momentum50_list,50,OK
+Nifty500 Momentum 50,ind_nifty500Momentum50_list,50,OK
+Nifty Smallcap250 Momentum Quality 100,ind_niftySmallcap250MomentumQuality100_list,100,OK
+Nifty MidSmallcap400 Momentum Quality 100,ind_niftyMidSmallcap400MomentumQuality100_list,100,OK
+Nifty Total Market Momentum Quality 50,ind_niftyTotalMarketMomentumQuality50_list,50,OK
+Nifty500 Multicap Momentum Quality 50,ind_nifty500MulticapMomentumQuality50_list,50,OK
+Nifty200 Quality 30,ind_nifty200Quality30_list,30,OK
+Nifty100 Quality 30,ind_nifty100Quality30list,30,OK
+Nifty500 Flexicap Quality 30,ind_nifty500FlexicapQuality30_list,30,OK
+Nifty200 Value 30,ind_nifty200Value30_list,30,OK
+Nifty500 Value 50,ind_nifty500Value50_list,50,OK
+Nifty Top 10 Equal Weight,ind_niftyTop10EqualWeight_list,10,OK
+Nifty Top 15 Equal Weight,ind_niftyTop15EqualWeight_list,15,OK
+Nifty Top 20 Equal Weight,ind_niftyTop20EqualWeight_list,20,OK
+Nifty500 Multicap 50:25:25,ind_nifty500Multicap502525_list,501,OK
+Nifty 50,ind_nifty50list,50,OK
+Nifty Next 50,ind_niftynext50list,50,OK
+Nifty 100,ind_nifty100list,100,OK
+Nifty 200,ind_nifty200list,200,OK
+Nifty 500,ind_nifty500list,501,OK
+Nifty Midcap 150,ind_niftymidcap150list,150,OK
+Nifty Smallcap 250,ind_niftysmallcap250list,251,OK
+Nifty Bank,ind_niftybanklist,14,OK
+Nifty Alpha 50,ind_nifty_Alpha_Index,50,OK
+Nifty Alpha Low-Volatility 30,ind_nifty_alpha_lowvol30list,30,OK
+Nifty Dividend Opportunities 50,ind_niftydivopp50list,50,OK
+Nifty Growth Sectors 15,ind_NiftyGrowth_Sectors15_Index,15,OK
+Nifty EV & New Age Automotive,ind_niftyEv_NewAgeAutomotive_list,37,OK
+Nifty50 Value 20,ind_Nifty50_Value20,20,OK
+Nifty India Non-Cyclical Consumer,ind_niftynon-cyclicalconsumer_list,30,OK

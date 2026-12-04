@@ -243,11 +243,17 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
         if s < entry:
             note.append("no new buys")
         ex_rows.append([f"{s:.2f}", str(tn), ", ".join(note) or "new buys allowed"])
+    if bool(c.get("regime_on_filtered_universe", False)):
+        measured = ("Your Configuration measures it only on the stocks that pass minimum turnover, minimum price and "
+                    f"minimum market cap; if fewer than {ml.MIN_REGIME_UNIVERSE} stocks pass, the whole universe is used.")
+    else:
+        measured = ("It deliberately looks at the entire universe, not only the stocks that are tradable under your "
+                    "filters, because it answers \"how healthy is the market?\" rather than \"what can I buy?\". "
+                    "Configuration can switch it to the filtered universe instead.")
     regime_blocks = [
         {"type": "p", "text": "The **regime score** (0 to 1) measures how healthy the whole market is, using breadth: "
-                              "how many stocks are in uptrends, not just where one index sits. It deliberately looks "
-                              "at the entire universe, not only the stocks that are tradable under your filters, "
-                              "because it answers \"how healthy is the market?\" rather than \"what can I buy?\"."},
+                              "how many stocks are in uptrends, not just where one index sits. " + measured
+                              + " The Dashboard's **Regime Universe** tile shows stocks measured / stocks in the universe."},
         {"type": "table", "header": ["Signal", "Weight", "Measures"], "rows": [
             ["EMA50 breadth", f"{w['ema50_breadth']:.0%}", "Share of stocks whose last close is above their own "
                                                           "50-day exponential moving average."],

@@ -1,0 +1,95 @@
+index	file	http	bytes
+Nifty Private Bank	ind_nifty_privatebanklist	200	669
+Nifty PSU Bank	ind_niftypsubanklist	200	760
+Nifty Financial Services	ind_niftyfinancelist	200	1409
+Nifty Financial Services ex-Bank	ind_niftyfinancialservicesexbank_list	200	2166
+Nifty Capital Markets	(none of: ind_niftycapitalmarketslist,ind_niftycapitalmarketlist,ind_niftycapitalmarkets_list)	FAIL	0
+Nifty Pharma	ind_niftypharmalist	200	1198
+Nifty Healthcare	ind_niftyhealthcarelist	200	1234
+Nifty500 Healthcare	(none of: ind_nifty500healthcarelist,ind_nifty500healthcare_list)	FAIL	0
+Nifty IT	ind_niftyitlist	200	696
+Nifty Auto	ind_niftyautolist	200	1220
+Nifty EV & New Age Automotive	(none of: ind_niftyevnewageautomotivelist,ind_niftyevandnewageautomotivelist,ind_niftyev_newageautomotivelist)	FAIL	0
+Nifty Metal	ind_niftymetallist	200	969
+Nifty Realty	ind_niftyrealtylist	200	561
+Nifty Oil & Gas	ind_niftyoilgaslist	200	1171
+Nifty Energy	ind_niftyenergylist	200	2475
+Nifty FMCG	ind_niftyfmcglist	200	1137
+Nifty Infrastructure	ind_niftyinfralist	200	2025
+Nifty PSE	ind_niftypselist	200	1354
+Nifty CPSE	ind_niftycpselist	200	658
+Nifty India Consumption	ind_niftyconsumptionlist	200	2059
+Nifty India Non-Cyclical Consumer	(none of: ind_niftynon-cyclicalconsumerlist,ind_niftynoncyclicalconsumerlist,ind_niftyindianoncyclicalconsumptionlist)	FAIL	0
+Nifty MNC	ind_niftymnclist	200	2043
+Nifty Services Sector	ind_niftyservicelist	200	1935
+Nifty Commodities	ind_niftycommoditieslist	200	1860
+Nifty India Manufacturing	ind_niftyindiamanufacturing_list	200	4977
+Nifty India Defence	ind_niftyindiadefence_list	200	1469
+Nifty Chemicals	(none of: ind_niftychemicalslist)	FAIL	0
+Nifty Cement	(none of: ind_niftycementlist)	FAIL	0
+Nifty India Tourism	ind_niftyindiatourism_list	200	754
+Nifty India Railways PSU	(none of: ind_niftyindiarailwayspsulist,ind_niftyindiarailwayspsu_list)	FAIL	0
+Nifty India Digital	ind_niftyindiadigital_list	200	3324
+Nifty India Internet	(none of: ind_niftyindiainternetlist,ind_niftyindiainternet_list)	FAIL	0
+Nifty Midcap 50	ind_niftymidcap50list	200	3165
+Nifty Midcap 100	ind_niftymidcap100list	200	6465
+Nifty Smallcap 100	ind_niftysmallcap100list	200	6570
+Nifty LargeMidcap 250	ind_niftylargemidcap250list	200	16314
+Nifty MidSmallcap400	ind_niftymidsmallcap400list	200	26206
+Nifty Total Market	(none of: ind_niftytotalmarketlist)	FAIL	0
+Nifty Microcap 250	ind_niftymicrocap250_list	200	16469
+Nifty Alpha 50	(none of: ind_nifty_alpha50list,ind_niftyalpha50list)	FAIL	0
+Nifty200 Alpha 30	(none of: ind_nifty200alpha30list)	FAIL	0
+Nifty Alpha Low-Volatility 30	(none of: ind_niftyalphalowvolatility30list,ind_nifty_alphalowvolatility30list)	FAIL	0
+Nifty100 Low Volatility 30	(none of: ind_nifty100lowvolatility30list,ind_nifty100lowvol30list)	FAIL	0
+Nifty500 Low Volatility 50	(none of: ind_nifty500lowvolatility50list,ind_nifty500lowvol50list)	FAIL	0
+Nifty200 Momentum 30	(none of: ind_nifty200momentum30list)	FAIL	0
+Nifty Midcap150 Momentum 50	(none of: ind_niftymidcap150momentum50list)	FAIL	0
+Nifty500 Momentum 50	(none of: ind_nifty500momentum50list)	FAIL	0
+Nifty Smallcap250 Momentum Quality 100	(none of: ind_niftysmallcap250momentumquality100list,ind_niftysmallcap250momentumqual100list)	FAIL	0
+Nifty MidSmallcap400 Momentum Quality 100	(none of: ind_niftymidsmallcap400momentumquality100list)	FAIL	0
+Nifty Total Market Momentum Quality 50	(none of: ind_niftytotalmarketmomentumquality50list)	FAIL	0
+Nifty500 Multicap Momentum Quality 50	(none of: ind_nifty500multicapmomentumquality50list)	FAIL	0
+Nifty200 Quality 30	(none of: ind_nifty200quality30list)	FAIL	0
+Nifty100 Quality 30	(none of: ind_nifty100quality30list)	FAIL	0
+Nifty Midcap150 Quality 50	ind_niftymidcap150quality50list	200	3337
+Nifty500 Flexicap Quality 30	(none of: ind_nifty500flexicapquality30list)	FAIL	0
+Nifty50 Value 20	(none of: ind_nifty50value20list)	FAIL	0
+Nifty200 Value 30	(none of: ind_nifty200value30list)	FAIL	0
+Nifty500 Value 50	(none of: ind_nifty500value50list)	FAIL	0
+Nifty Dividend Opportunities 50	(none of: ind_niftydividendopportunities50list)	FAIL	0
+Nifty50 Equal Weight	(none of: ind_nifty50equalweightlist)	FAIL	0
+Nifty100 Equal Weight	(none of: ind_nifty100equalweightlist)	FAIL	0
+Nifty Top 10 Equal Weight	(none of: ind_niftytop10equalweightlist)	FAIL	0
+Nifty Top 15 Equal Weight	(none of: ind_niftytop15equalweightlist)	FAIL	0
+Nifty Top 20 Equal Weight	(none of: ind_niftytop20equalweightlist)	FAIL	0
+Nifty500 Multicap 50:25:25	(none of: ind_nifty500multicap502525list)	FAIL	0
+Nifty Growth Sectors 15	(none of: ind_niftygrowthsectors15list)	FAIL	0
+Nifty50 Shariah	(none of: ind_nifty50shariahlist)	FAIL	0
+Nifty100 ESG Sector Leaders	(none of: ind_nifty100esgsectorleaderslist,ind_nifty100ESGSectorLeaderslist)	FAIL	0
+Nifty Capital Markets	ind_niftyCapitalMarkets_list	200-pass2	1289
+Nifty500 Healthcare	ind_nifty500Healthcare_list	200-pass2	2687
+Nifty Chemicals	ind_niftyChemicals_list	200-pass2	1214
+Nifty Cement	ind_niftyCement_list	200-pass2	860
+Nifty India Railways PSU	ind_niftyIndiaRailwaysPSU_list	200-pass2	1188
+Nifty India Internet	ind_niftyIndiaInternet_list	200-pass2	1560
+Nifty Total Market	ind_niftyTotalMarket_list	200-pass2	49184
+Nifty200 Alpha 30	ind_nifty200Alpha30_list	200-pass2	1958
+Nifty100 Low Volatility 30	ind_nifty100LowVolatility30list	200-pass2	2007
+Nifty500 Low Volatility 50	ind_nifty500LowVolatility50_list	200-pass2	3451
+Nifty200 Momentum 30	ind_nifty200Momentum30_list	200-pass2	1922
+Nifty Midcap150 Momentum 50	ind_niftyMidcap150Momentum50_list	200-pass2	3130
+Nifty500 Momentum 50	ind_nifty500Momentum50_list	200-pass2	3257
+Nifty Smallcap250 Momentum Quality 100	ind_niftySmallcap250MomentumQuality100_list	200-pass2	6706
+Nifty MidSmallcap400 Momentum Quality 100	ind_niftyMidSmallcap400MomentumQuality100_list	200-pass2	6611
+Nifty Total Market Momentum Quality 50	ind_niftyTotalMarketMomentumQuality50_list	200-pass2	3431
+Nifty500 Multicap Momentum Quality 50	ind_nifty500MulticapMomentumQuality50_list	200-pass2	3386
+Nifty200 Quality 30	ind_nifty200Quality30_list	200-pass2	2060
+Nifty100 Quality 30	ind_nifty100Quality30list	200-pass2	2042
+Nifty500 Flexicap Quality 30	ind_nifty500FlexicapQuality30_list	200-pass2	2135
+Nifty200 Value 30	ind_nifty200Value30_list	200-pass2	1952
+Nifty500 Value 50	ind_nifty500Value50_list	200-pass2	3238
+Nifty Top 10 Equal Weight	ind_niftyTop10EqualWeight_list	200-pass2	662
+Nifty Top 15 Equal Weight	ind_niftyTop15EqualWeight_list	200-pass2	1034
+Nifty Top 20 Equal Weight	ind_niftyTop20EqualWeight_list	200-pass2	1326
+Nifty500 Multicap 50:25:25	ind_nifty500Multicap502525_list	200-pass2	32761

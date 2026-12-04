@@ -26,7 +26,7 @@ RFR_ANNUAL = 0.07
 TRADING_DAYS = 252
 WINDOWS = {"12M": 252, "9M": 189, "6M": 126, "3M": 63}
 VOL_WINDOWS = (252, 189, 126, 63)
-ELIGIBLE_52H_FLOOR = -25  # matches the "Eligible (52H)" metric and the master eligibility gate
+ELIGIBLE_52H_FLOOR = -25  # matches the master eligibility gate
 STOCKDB_CSV = DATA_DIR / "STOCKDB.csv"  # Series/Band/Market-Cap source (retired Price_Band_List.csv)
 
 
@@ -100,6 +100,7 @@ def get_bundle(cfg: dict) -> Bundle:
         cfg["min_turnover"], cfg["min_cmp"], cfg["min_market_cap"], cfg["eq_series_filter"],
         cfg["circuit_filter_enabled"], cfg["circuit_threshold"], cfg["min_n"], cfg["max_n"],
         *ml.regime_band(cfg),   # entry gate + full-size score: part of the cache key
+        bool(cfg.get("regime_on_filtered_universe", False)),   # regime score universe: part of the cache key
     )
     with _cache_lock:  # also stops two first-requests from both paying the 11s compute
         if key in _cache:
@@ -129,6 +130,7 @@ def get_bundle(cfg: dict) -> Bundle:
             max_n=int(cfg["max_n"]),
             new_entry_threshold=ml.regime_band(cfg)[0],
             dyn_n_full_score=ml.regime_band(cfg)[1],
+            regime_filtered_universe=bool(cfg.get("regime_on_filtered_universe", False)),
         )
         bundle = Bundle(
             prices_df=prices_df,
@@ -194,10 +196,6 @@ def effective_prices(bundle: Bundle) -> dict:
     tickers the workbook has no usable close for."""
     known = bundle.prices_df.index if bundle.prices_df is not None else None
     return dhan_client.apply_cached_prices(bundle.latest_prices, known=known)
-
-
-def eligible_52h_count(bundle: Bundle) -> int:
-    return int((bundle.result["PCT_FROM_52H"] >= ELIGIBLE_52H_FLOOR).sum())
 
 
 def iso(d) -> str:

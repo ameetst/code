@@ -38,6 +38,7 @@ def _build_context(cfg: dict = None, *, error=None, success=None) -> dict:
     return {
         "cfg": cfg, "files": files, "universe": universe,
         "adtv": adtv, "cmp_pass": cmp_pass, "mcap_pass": mcap_pass, "circuit_exceed": circuit_exceed,
+        "regime_cmp": bundle.regime_detail if bundle else None,
         "params": configuration.strategy_params(cfg, universe),
         "last_saved": last_saved,
         "error": error, "success": success,
@@ -115,6 +116,8 @@ def save():
     if new_cfg["regime_entry_threshold"] > new_cfg["regime_full_score"]:  # keep the band ordered
         new_cfg["regime_entry_threshold"], new_cfg["regime_full_score"] = (
             new_cfg["regime_full_score"], new_cfg["regime_entry_threshold"])
+
+    new_cfg["regime_on_filtered_universe"] = form.get("regime_on_filtered_universe") == "on"
 
     configuration.save(new_cfg)
     ctx = _build_context(new_cfg, success="Configuration saved.")

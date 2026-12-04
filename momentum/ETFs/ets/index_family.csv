@@ -1,0 +1,104 @@
+tracked_index,index_type,family,constituent_source,n_funds,best_rank,funds,constituents_file,n_constituents,constituent_status,dhan_index_name,dhan_index_found,membership_history
+BSE 200 Equal Weight,BROAD,BROAD_LARGE,BSE,1,203.0,EQUAL200,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE 500,BROAD,BROAD_ALL,BSE,2,111.0,BSE500IETF HDFCBSE500,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE 500 Dividend Leaders 50,STYLE,FACTOR_DIVIDEND,BSE,1,211.0,DIVIDEND,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Capital Markets & Insurance,SECTOR,FINANCIALS,BSE,1,114.0,ECAPINSURE,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Enhanced Value,STYLE,FACTOR_VALUE,BSE,1,202.0,MOVALUE,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Healthcare,SECTOR,HEALTH,BSE,1,52.0,MOHEALTH,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Hospitals,SECTOR,HEALTH,BSE,1,247.0,GROWWHOSPI,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE India Defence,SECTOR,DEFENCE,BSE,1,246.0,DEFENCE,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE India Infrastructure,SECTOR,INFRA,BSE,1,239.0,MOINFRA,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE India Sector Leaders,THEMATIC,THEMATIC_OTHER,BSE,1,283.0,SECLEDBETA,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Insurance,SECTOR,FINANCIALS,BSE,1,160.0,INSUREIETF,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE LargeMidCap 60:40 Dividend 50,STYLE,FACTOR_DIVIDEND,BSE,1,147.0,LARGEMID50,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Low Volatility,STYLE,FACTOR_LOWVOL,BSE,1,215.0,MOLOWVOL,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE MidSmallCap Private Banks,SECTOR,BANKING,BSE,1,166.0,MIDBANKADD,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Midcap 150 Momentum 50,STYLE,FACTOR_MOMENTUM,BSE,1,174.0,MOMMIDCAP,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Midcap Select,SIZE,SIZE_MID,BSE,1,207.0,MIDSELIETF,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE PSU Bank,SECTOR,BANKING,BSE,1,14.0,SBIBPB,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Power,SECTOR,POWER,BSE,1,278.0,GROWWPOWER,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Quality,STYLE,FACTOR_QUALITY,BSE,1,254.0,MOQUALITY,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Select IPO,STYLE,FACTOR_IPO,BSE,2,142.0,SELECTIPO MOIPO,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Sensex,BROAD,BROAD_LARGE,BSE,10,25.0,HDFCSENSEX SENSEXETF SENSEXAXIS SENSEXIETF SENSEXADD SENSEXBETA BSLSENETFG LICNETFSEN ESENSEX IVZSENSEX,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Sensex Next 30,BROAD,BROAD_LARGE,BSE,3,179.0,SNXT50BETA SNXT30BEES NEXT30ADD,,,EXCLUDED_BSE_V1,,,current snapshot only
+BSE Top 10 Banks,SECTOR,BANKING,BSE,5,10.0,BANK10ADD MOBANK10 ABSL10BANK BANK10BETF EBANK10,,,EXCLUDED_BSE_V1,,,current snapshot only
+G-Sec / Bond index,NON_EQUITY,DEBT,NONE,19,150.0,GILT5BETA GSEC10ADD GSEC5IETF MOGSEC GILT10BETA GSEC10YEAR HYBRIDETF EBBETF0430 EBBETF0431 BBETF0432 ABGSEC GILT5YBEES GSEC10ABSL GSEC10IETF EBBETF0433 LTGILTCASE LICNETFGSC LTGILTBEES SETF10GILT,,,N/A (non-equity or international),,,current snapshot only
+Gold,NON_EQUITY,GOLD,NONE,26,280.0,HSBCGOLD IVZINGOLD UNIONGOLD GOLD360 GOLDADD GOLDAXIS TWCGOLDETF GOLDBND GOLDIETF GROWWGOLD AONEGOLD EGOLD GOLD1 QGOLDHALF CHOICEGOLD GOLDCASE MOGOLD SETFGOLD GOLDBEES TATAGOLD HDFCGOLD GOLDBETA LICMFGOLD GOLDETF BBNPPGOLD BSLGOLDETF,,,N/A (non-equity or international),,,current snapshot only
+International index,INTERNATIONAL,INTL,NONE,6,1.0,MAFANG MON100 HNGSNGBEES MONQ50 MASPTOP50 MAHKTECH,,,N/A (non-equity or international),,,current snapshot only
+Liquid,NON_EQUITY,LIQUID,NONE,20,82.0,LIQUIDBETA LIQUIDBEES LIQUIDCASE LIQUID1 LIQUIDADD LIQUIDBETF LIQUID LIQUIDPLUS LIQUIDETF LIQUIDIETF CASHIETF SBILIQETF HDFCLIQUID LIQGRWBEES ELIQUID LIQUIDSHRI GROWWLIQID AONELIQUID LIQUIDSBI ABSLLIQUID,,,N/A (non-equity or international),,,current snapshot only
+MSCI India,BROAD,BROAD_LARGE,MSCI,4,110.0,MSCIADD MSCIINDIA MSCI360 ABSLMSCIN,,,EXCLUDED_MSCI_V1,,,current snapshot only
+Nifty 100,BROAD,BROAD_LARGE,NSE,6,56.0,LICNFNHGP TOP100CASE NIF100BEES HDFCNIF100 NIF100IETF MONIFTY100,constituents/2026-12/ind_nifty100list.csv,100.0,READY,NIFTY 100,YES,current snapshot only
+Nifty 200,BROAD,BROAD_LARGE,NSE,1,109.0,GROWWN200,constituents/2026-12/ind_nifty200list.csv,200.0,READY,NIFTY 200,YES,current snapshot only
+Nifty 50,BROAD,BROAD_LARGE,NSE,22,53.0,AONENIFTY NIFTYCASE GROWWNIFTY NIFTYIETF NIFTY1 NIFTYETF NIFTYBETA NIFTYBEES HDFCNIFTY QNIFTY SETFNIF50 BSLNIFTY NETF NIFTYAXIS IVZINNIFTY MOM50 NIFTYBETF NIFTYADD LICNETFN50 IDFNIFTYET ENIFTY NIFTYJBLK,constituents/2026-12/ind_nifty50list.csv,50.0,READY,NIFTY,YES,current snapshot only
+Nifty 500,BROAD,BROAD_ALL,NSE,3,116.0,MONIFTY500 NIFTY500 NIF500BETA,constituents/2026-12/ind_nifty500list.csv,501.0,READY,NIFTY 500,YES,"YES (Dhan index_membership_periods.csv, events since 1998-08-01)"
+Nifty Alpha 50,STYLE,FACTOR_ALPHA,NSE,2,260.0,MOALPHA50 ALPHA,constituents/2026-12/ind_nifty_Alpha_Index.csv,50.0,READY,NIFTY ALPHA 50,YES,current snapshot only
+Nifty Alpha Low-Volatility 30,STYLE,FACTOR_ALPHA,NSE,1,170.0,ALPL30IETF,constituents/2026-12/ind_nifty_alpha_lowvol30list.csv,30.0,READY,NIFTY ALPHALOWVOL,YES,current snapshot only
+Nifty Auto,SECTOR,AUTO,NSE,2,177.0,AUTOBEES AUTOIETF,constituents/2026-12/ind_niftyautolist.csv,15.0,READY,NIFTY AUTO,YES,current snapshot only
+Nifty Bank,SECTOR,BANKING,NSE,14,13.0,BANKBETF BANKIETF BANKETF SETFNIFBK HDFCNIFBAN ABSLBANETF BANKBEES BANKBETA BNKETFAXIS BANKADD BANKNIFTY1 EBANKNIFTY BBNPNBETF IVZBANKNF,constituents/2026-12/ind_niftybanklist.csv,14.0,READY,BANKNIFTY,YES,current snapshot only
+Nifty CPSE,THEMATIC,PSU_THEME,NSE,1,265.0,CPSEETF,constituents/2026-12/ind_niftycpselist.csv,11.0,READY,NIFTYCPSE,YES,current snapshot only
+Nifty Capital Markets,SECTOR,FINANCIALS,NSE,2,17.0,GROWWCAPM MOCAPITAL,constituents/2026-12/ind_niftyCapitalMarkets_list.csv,17.0,READY,Nifty Capital Mkt,YES,current snapshot only
+Nifty Cement,SECTOR,CEMENT,NSE,1,161.0,CEMNTGROWW,constituents/2026-12/ind_niftyCement_list.csv,12.0,READY,,,current snapshot only
+Nifty Chemicals,SECTOR,CHEMICALS,NSE,2,275.0,GROWWCHEM CHEMICAL,constituents/2026-12/ind_niftyChemicals_list.csv,20.0,READY,,,current snapshot only
+Nifty Commodities,THEMATIC,COMMODITIES,NSE,1,259.0,COMMOIETF,constituents/2026-12/ind_niftycommoditieslist.csv,30.0,READY,NIFTY COMMODITIES,YES,current snapshot only
+Nifty Dividend Opportunities 50,STYLE,FACTOR_DIVIDEND,NSE,1,153.0,DIVOPPBEES,constituents/2026-12/ind_niftydivopp50list.csv,50.0,READY,NIFTY DIV OPPS 50,YES,current snapshot only
+Nifty EV & New Age Automotive,THEMATIC,AUTO,NSE,3,240.0,EVINDIA GROWWEV EVIETF,constituents/2026-12/ind_niftyEv_NewAgeAutomotive_list.csv,37.0,READY,NIFTY EV,YES,current snapshot only
+Nifty Energy,SECTOR,ENERGY,NSE,3,266.0,ENERGY MOENERGY ENERGYAXIS,constituents/2026-12/ind_niftyenergylist.csv,40.0,READY,NIFTY ENERGY,YES,current snapshot only
+Nifty FMCG,SECTOR,FMCG,NSE,2,148.0,FMCGIETF FMCGADD,constituents/2026-12/ind_niftyfmcglist.csv,15.0,READY,NIFTY FMCG,YES,current snapshot only
+Nifty Financial Services,SECTOR,FINANCIALS,NSE,1,49.0,BFSI,constituents/2026-12/ind_niftyfinancelist.csv,20.0,READY,FINNIFTY,YES,current snapshot only
+Nifty Financial Services ex-Bank,SECTOR,FINANCIALS,NSE,1,164.0,FINIETF,constituents/2026-12/ind_niftyfinancialservicesexbank_list.csv,30.0,READY,NIFTY FINSEREXBNK,YES,current snapshot only
+Nifty Growth Sectors 15,STYLE,FACTOR_GROWTH,NSE,1,78.0,HDFCGROWTH,constituents/2026-12/ind_NiftyGrowth_Sectors15_Index.csv,15.0,READY,NIFTY GROWSECT 15,YES,current snapshot only
+Nifty Healthcare,SECTOR,HEALTH,NSE,4,37.0,HEALTHIETF HEALTHY HEALTHAXIS HEALTHADD,constituents/2026-12/ind_niftyhealthcarelist.csv,20.0,READY,NIFTY HEALTHCARE,YES,current snapshot only
+Nifty IT,SECTOR,IT,NSE,10,83.0,ITAXIS ITADD HDFCNIFIT SBIETFIT ITETF IT ITIETF ITBEES TECH ITBETA,constituents/2026-12/ind_niftyitlist.csv,10.0,READY,NIFTYIT,YES,current snapshot only
+Nifty India Consumption,THEMATIC,CONSUMER,NSE,5,81.0,CONSUMAXIS CONS SBIETFCON CONSUMBEES CONSUMIETF,constituents/2026-12/ind_niftyconsumptionlist.csv,30.0,READY,NIFTY CONSUMPTION,YES,current snapshot only
+Nifty India Defence,THEMATIC,DEFENCE,NSE,2,268.0,MODEFENCE GROWWDEFNC,constituents/2026-12/ind_niftyindiadefence_list.csv,22.0,READY,NIFTY IND DEFENCE,YES,current snapshot only
+Nifty India Digital,THEMATIC,DIGITAL,NSE,1,121.0,TNIDETF,constituents/2026-12/ind_niftyindiadigital_list.csv,50.0,READY,NIFTY IND DIGITAL,YES,current snapshot only
+Nifty India Internet,THEMATIC,DIGITAL,NSE,2,119.0,INTERNET GROWWNET,constituents/2026-12/ind_niftyIndiaInternet_list.csv,23.0,READY,,,current snapshot only
+Nifty India Manufacturing,THEMATIC,MANUFACTURING,NSE,3,229.0,MANUFGBEES MOMGF MAKEINDIA,constituents/2026-12/ind_niftyindiamanufacturing_list.csv,77.0,READY,NIFTY INDIA MFG,YES,current snapshot only
+Nifty India Non-Cyclical Consumer,THEMATIC,CONSUMER,NSE,1,126.0,CONSUMER,constituents/2026-12/ind_niftynon-cyclicalconsumer_list.csv,30.0,READY,Nifty NonCyc Cons,YES,current snapshot only
+Nifty India Railways PSU,THEMATIC,PSU_THEME,NSE,1,,GROWWRAIL,constituents/2026-12/ind_niftyIndiaRailwaysPSU_list.csv,17.0,READY,,,current snapshot only
+Nifty India Tourism,THEMATIC,TOURISM,NSE,1,76.0,MOTOUR,constituents/2026-12/ind_niftyindiatourism_list.csv,11.0,READY,Nifty Ind Tourism,YES,current snapshot only
+Nifty Infrastructure,SECTOR,INFRA,NSE,3,134.0,INFRAIETF INFRABEES INFRA,constituents/2026-12/ind_niftyinfralist.csv,30.0,READY,NIFTYINFRA,YES,current snapshot only
+Nifty LargeMidcap 250,BROAD,BROAD_ALL,NSE,1,156.0,ELM250,constituents/2026-12/ind_niftylargemidcap250list.csv,250.0,READY,NIFTY LARGEMID250,YES,current snapshot only
+Nifty MNC,THEMATIC,MNC,NSE,2,277.0,MOMNC MNC,constituents/2026-12/ind_niftymnclist.csv,30.0,READY,NIFTY MNC,YES,current snapshot only
+Nifty Metal,SECTOR,METAL,NSE,6,193.0,EMETAL HDFCNIMEG MOMETAL GROWWMETAL METAL METALIETF,constituents/2026-12/ind_niftymetallist.csv,15.0,READY,NIFTY METAL,YES,current snapshot only
+Nifty MidSmallcap400 Momentum Quality 100,STYLE,FACTOR_MOMENTUM,NSE,1,162.0,MIDSMALL,constituents/2026-12/ind_niftyMidSmallcap400MomentumQuality100_list.csv,100.0,READY,NiftyMS400 MQ 100,YES,current snapshot only
+Nifty Midcap 100,SIZE,SIZE_MID,NSE,2,237.0,MOM100 LICNMID100,constituents/2026-12/ind_niftymidcap100list.csv,100.0,READY,NIFTY MID100 FREE,YES,current snapshot only
+Nifty Midcap 150,SIZE,SIZE_MID,NSE,10,231.0,MIDCAPBETA MIDCAPADD GROWWMC150 MID150CASE MID150 MID150BEES MIDCAPETF HDFCMID150 MIDCAPIETF SBINMID150,constituents/2026-12/ind_niftymidcap150list.csv,150.0,READY,NIFTY MIDCAP 150,YES,current snapshot only
+Nifty Midcap 50,SIZE,SIZE_MID,NSE,1,223.0,MIDCAP,constituents/2026-12/ind_niftymidcap50list.csv,50.0,READY,NIFTYMCAP50,YES,current snapshot only
+Nifty Midcap150 Momentum 50,STYLE,FACTOR_MOMENTUM,NSE,2,204.0,MOMIDMTM SBIMIDMOM,constituents/2026-12/ind_niftyMidcap150Momentum50_list.csv,50.0,READY,NIFTYM150MOMNTM50,YES,current snapshot only
+Nifty Midcap150 Quality 50,STYLE,FACTOR_QUALITY,NSE,1,270.0,MIDQ50ADD,constituents/2026-12/ind_niftymidcap150quality50list.csv,50.0,READY,NIFTY M150 QLTY50,YES,current snapshot only
+Nifty Next 50,BROAD,BROAD_LARGE,NSE,12,172.0,ENEXT50 HDFCNEXT50 NEXT50BETA NEXT50ADD NEXT50ETF ABSLNN50ET NEXT50 JUNIORBEES MONEXT50 NEXT50IETF GROWWNXT50 SETFNN50,constituents/2026-12/ind_niftynext50list.csv,50.0,READY,NIFTYNXT50,YES,current snapshot only
+Nifty Oil & Gas,SECTOR,ENERGY,NSE,2,146.0,OILIETF MOOILGAS,constituents/2026-12/ind_niftyoilgaslist.csv,15.0,READY,NIFTY OIL AND GAS,YES,current snapshot only
+Nifty PSE,THEMATIC,PSU_THEME,NSE,3,256.0,GROWWPSE ABSLPSE MOPSE,constituents/2026-12/ind_niftypselist.csv,20.0,READY,NIFTYPSE,YES,current snapshot only
+Nifty PSU Bank,SECTOR,BANKING,NSE,7,30.0,HDFCPSUBK PSUBNKIETF BANKPSU PSUBANK PSUBANKADD PSUBNKBEES GROWWPSUBK,constituents/2026-12/ind_niftypsubanklist.csv,12.0,READY,NIFTY PSU BANK,YES,current snapshot only
+Nifty Pharma,SECTOR,HEALTH,NSE,1,8.0,PHARMABEES,constituents/2026-12/ind_niftypharmalist.csv,20.0,READY,NIFTY PHARMA,YES,current snapshot only
+Nifty Private Bank,SECTOR,BANKING,NSE,7,2.0,HDFCPVTBAN SBIETFPB PVTBANKADD PVTBANIETF PVTBKGROWW NPBET PVTBANK,constituents/2026-12/ind_nifty_privatebanklist.csv,10.0,READY,NIFTY PVT BANK,YES,current snapshot only
+Nifty Realty,SECTOR,REALTY,NSE,2,68.0,MOREALTY GROWWRLTY,constituents/2026-12/ind_niftyrealtylist.csv,10.0,READY,NIFTY REALTY,YES,current snapshot only
+Nifty Services Sector,SECTOR,SERVICES,NSE,1,50.0,MOSERVICE,constituents/2026-12/ind_niftyservicelist.csv,30.0,READY,NIFTY SERV SECTOR,YES,current snapshot only
+Nifty Smallcap 100,SIZE,SIZE_SMALL,NSE,1,175.0,SML100CASE,constituents/2026-12/ind_niftysmallcap100list.csv,100.0,READY,NIFTY SMALLCAP 100,YES,current snapshot only
+Nifty Smallcap 250,SIZE,SIZE_SMALL,NSE,7,219.0,SMALLIETF SMALLADD SBISMLETF SMALL250 MOSMALL250 GROWWSC250 HDFCSML250,constituents/2026-12/ind_niftysmallcap250list.csv,251.0,READY,NIFTY SMALLCAP 250,YES,YES (since 2017-03-31)
+Nifty Smallcap250 Momentum Quality 100,STYLE,FACTOR_MOMENTUM,NSE,2,149.0,SMALLCAP SMALLGROWW,constituents/2026-12/ind_niftySmallcap250MomentumQuality100_list.csv,100.0,READY,NIFTYSML250MQ 100,YES,current snapshot only
+Nifty Top 10 Equal Weight,BROAD,BROAD_LARGE,NSE,1,16.0,TOP10ADD,constituents/2026-12/ind_niftyTop10EqualWeight_list.csv,10.0,READY,NIFTY TOP 10 EW,YES,current snapshot only
+Nifty Top 15 Equal Weight,BROAD,BROAD_LARGE,NSE,1,39.0,TOP15IETF,constituents/2026-12/ind_niftyTop15EqualWeight_list.csv,15.0,READY,Nifty Top 15 EW,YES,current snapshot only
+Nifty Top 20 Equal Weight,BROAD,BROAD_LARGE,NSE,1,48.0,TOP20,constituents/2026-12/ind_niftyTop20EqualWeight_list.csv,20.0,READY,Nifty Top 20 EW,YES,current snapshot only
+Nifty Total Market,BROAD,BROAD_ALL,NSE,1,128.0,AONETOTAL,constituents/2026-12/ind_niftyTotalMarket_list.csv,752.0,READY,NIFTY TOTAL MKT,YES,current snapshot only
+Nifty Total Market Momentum Quality 50,STYLE,FACTOR_MOMENTUM,NSE,1,214.0,AONETMMQ50,constituents/2026-12/ind_niftyTotalMarketMomentumQuality50_list.csv,50.0,READY,,,current snapshot only
+Nifty100 ESG Sector Leaders,STYLE,FACTOR_ESG,NSE,1,101.0,ESG,,,PENDING_FILE,NIFTY100ESGSECLDR,YES,current snapshot only
+Nifty100 Equal Weight,BROAD,BROAD_LARGE,NSE,1,157.0,NIFTY100EW,constituents/2026-12/ind_nifty100list.csv,100.0,READY (via parent index Nifty 100),NIFTY100 EQUAL WEIGHT,YES,current snapshot only
+Nifty100 Low Volatility 30,STYLE,FACTOR_LOWVOL,NSE,4,115.0,LOWVOL LOWVOL1 HDFCLOWVOL LOWVOLIETF,constituents/2026-12/ind_nifty100LowVolatility30list.csv,30.0,READY,NIFTY100 LOW VOLATILITY 30,YES,current snapshot only
+Nifty200 Alpha 30,STYLE,FACTOR_ALPHA,NSE,1,182.0,ALPHAETF,constituents/2026-12/ind_nifty200Alpha30_list.csv,30.0,READY,NIFTY200 ALPHA 30,YES,current snapshot only
+Nifty200 Momentum 30,STYLE,FACTOR_MOMENTUM,NSE,5,210.0,MOMENTUM30 MOMENTUM MOM30IETF HDFCMOMENT MOMOMENTUM,constituents/2026-12/ind_nifty200Momentum30_list.csv,30.0,READY,NIFTY200MOMENTM30,YES,current snapshot only
+Nifty200 Quality 30,STYLE,FACTOR_QUALITY,NSE,5,132.0,HDFCQUAL QUALITY30 QUAL30IETF SBIETFQLTY NIFTYQLITY,constituents/2026-12/ind_nifty200Quality30_list.csv,30.0,READY,NIFTY200 QUALTY30,YES,current snapshot only
+Nifty200 Value 30,STYLE,FACTOR_VALUE,NSE,1,209.0,VAL30IETF,constituents/2026-12/ind_nifty200Value30_list.csv,30.0,READY,NIFTY200 VALUE 30,YES,current snapshot only
+Nifty50 Equal Weight,BROAD,BROAD_LARGE,NSE,4,120.0,EQUAL50 EQUAL50ADD SBINEQWETF MON50EQUAL,constituents/2026-12/ind_nifty50list.csv,50.0,READY (via parent index Nifty 50),NIFTY50 EQL WGT,YES,current snapshot only
+Nifty50 Shariah,STYLE,FACTOR_SHARIAH,NSE,1,144.0,SHARIABEES,,,PENDING_FILE,Nifty50 Shariah,YES,current snapshot only
+Nifty50 Value 20,STYLE,FACTOR_VALUE,NSE,4,87.0,HDFCVALUE NV20IETF NV20BEES NV20,constituents/2026-12/ind_Nifty50_Value20.csv,20.0,READY,NIFTY50 VALUE 20,YES,current snapshot only
+Nifty500 Flexicap Quality 30,STYLE,FACTOR_QUALITY,NSE,1,143.0,FLEXIADD,constituents/2026-12/ind_nifty500FlexicapQuality30_list.csv,30.0,READY,,,current snapshot only
+Nifty500 Healthcare,SECTOR,HEALTH,NSE,1,40.0,HEALTHCARE,constituents/2026-12/ind_nifty500Healthcare_list.csv,44.0,READY,,,current snapshot only
+Nifty500 Low Volatility 50,STYLE,FACTOR_LOWVOL,NSE,1,118.0,GROWWLOVOL,constituents/2026-12/ind_nifty500LowVolatility50_list.csv,50.0,READY,Nifty500 LowVol50,YES,current snapshot only
+Nifty500 Momentum 50,STYLE,FACTOR_MOMENTUM,NSE,2,169.0,MOMENTUM50 GROWWMOM50,constituents/2026-12/ind_nifty500Momentum50_list.csv,50.0,READY,NIFTY500MOMENTM50,YES,current snapshot only
+Nifty500 Multicap 50:25:25,BROAD,BROAD_ALL,NSE,1,141.0,MULTICAP,constituents/2026-12/ind_nifty500Multicap502525_list.csv,501.0,READY,NIFTY500 MULTICAP,YES,current snapshot only
+Nifty500 Multicap Momentum Quality 50,STYLE,FACTOR_MOMENTUM,NSE,1,234.0,EMULTIMQ,constituents/2026-12/ind_nifty500MulticapMomentumQuality50_list.csv,50.0,READY,NIFTY MULTI MQ 50,YES,current snapshot only
+Nifty500 Value 50,STYLE,FACTOR_VALUE,NSE,2,258.0,VALUE VALUEAXIS,constituents/2026-12/ind_nifty500Value50_list.csv,50.0,READY,Nifty500 Value 50,YES,current snapshot only
+S&P BSE Bharat 22,THEMATIC,PSU_THEME,BSE,1,158.0,ICICIB22,,,EXCLUDED_BSE_V1,,,current snapshot only
+Silver,NON_EQUITY,SILVER,NONE,19,,SILVER001 SILVERBND TATSILV SILVER1 SILVERAG HDFCSILVER SILVERAXIS ESILVER SILVERBETA SILVERADD SBISILVER GROWWSLVR SILVERBEES SILVERCASE SILVERIETF SILVER AONESILVER SILVER360 MOSILVER,,,N/A (non-equity or international),,,current snapshot only

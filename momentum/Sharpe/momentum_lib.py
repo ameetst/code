@@ -81,6 +81,9 @@ CONFIG_FILENAME = "dashboard_config.json"
 # dashboard_config.json; these are the defaults and the fallback for a missing/invalid value.
 DEFAULT_NEW_ENTRY_THRESHOLD = 0.40   # LOWER limit: regime score below this -> no new buys
 DEFAULT_DYN_N_FULL_SCORE    = 0.75   # UPPER limit: score at which dynamic_n saturates at max_n
+# Smallest filtered population the regime score will be computed on when regime_on_filtered_universe
+# is set; below this the whole universe is used instead (a handful of stocks makes breadth meaningless).
+MIN_REGIME_UNIVERSE         = 50
 
 CONFIG_DEFAULTS = {
     "file":                    "N750_updated.xlsx",
@@ -97,6 +100,9 @@ CONFIG_DEFAULTS = {
     "hold_rank_buffer":        50,    # exit rank threshold (rank > this, after the hold lock)
     "regime_entry_threshold":  DEFAULT_NEW_ENTRY_THRESHOLD,  # regime score below this -> no new buys
     "regime_full_score":       DEFAULT_DYN_N_FULL_SCORE,     # regime score at which target N reaches max_n
+    # False: regime score measures the whole universe. True: it measures only the stocks that pass
+    # the MDTV, min-CMP and min-market-cap filters (ranking / entries / exits are unaffected).
+    "regime_on_filtered_universe": False,
 }
 # Max Position Weight (%) / Max Position Size (INR) are derived from
 # capital / max_n (see Sharpe.py, sharpe_dashboard.py) — not stored here,
@@ -1406,13 +1412,16 @@ def compute_regime_score(
     """
     Compute a continuous Regime Strength Score (0.0 to 1.0) from 4 signals.
 
-    Regime score deliberately measures the WHOLE universe, not just the
+    Regime score by default measures the WHOLE universe, not just the
     MDTV/EQ/circuit-tradable subset — it answers "how healthy is the market",
     a different question from "what can I actually buy" (that's what the
     ranking eligibility gate in compute_universe_rankings is for; it is
     untouched by this function and still governs RANK/entries/exits).
-    Coupling regime score to tradability gates was tried and reverted — it
+    Coupling regime score to the MDTV/EQ/circuit gates was tried and reverted — it
     only introduced inconsistencies between signals with no real benefit.
+    The opt-in config `regime_on_filtered_universe` instead hands this function the
+    MDTV + min-CMP + min-market-cap subset (see compute_universe_rankings); this
+    function is agnostic to which population it is given.
 
       Signal 1: EMA50 breadth     — % of whole universe trading above their own EMA50
       Signal 2: EMA trend breadth — % of whole universe with their EMA50 > their EMA200
@@ -1509,6 +1518,38 @@ def compute_regime_score(
     return score, detail
 
 
+def regime_universe_display(detail: dict, min_turnover_cr: float = 0.0, min_cmp: float = 0.0,
+                            min_market_cap: float = 0.0) -> tuple:
+    """
+    (value, tooltip) for the Dashboard's "Regime Universe" tile. value is "A / B": A = stocks the
+    regime score was measured on, B = all stocks in the universe. `detail` is the regime_detail
+    returned by compute_universe_rankings(); the three filter settings only word the tooltip.
+    """
+    total = int(detail.get("whole_universe_n", 0))
+    used = int(detail.get("regime_universe_n", total))
+    mode = str(detail.get("regime_universe", "whole"))
+    if mode == "filtered":
+        parts = []
+        if min_turnover_cr and min_turnover_cr > 0:
+            parts.append(f"min turnover (Rs {min_turnover_cr:,g} Cr)")
+        if min_cmp and min_cmp > 0:
+            parts.append(f"min price (Rs {min_cmp:,.0f})")
+        if min_market_cap and min_market_cap > 0:
+            parts.append(f"min market cap (Rs {min_market_cap:,.0f} Cr)")
+        if parts:
+            joined = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+            why = f"those passing {joined}."
+        else:
+            why = "no turnover, price or market cap filter is switched on."
+        tip = f"Regime score is measured on {used:,} of {total:,} stocks: {why}"
+    elif "too small" in mode:
+        tip = (f"Only {int(detail.get('filtered_universe_n', 0)):,} stocks pass the filters (minimum "
+               f"{MIN_REGIME_UNIVERSE}), so the regime score is measured on the whole universe.")
+    else:
+        tip = f"Regime score is measured on all {total:,} stocks (Regime on filtered universe is off)."
+    return f"{used:,} / {total:,}", tip
+
+
 # ── UNIFIED UNIVERSE RANKING PIPELINE ─────────────────────────────────────────
 
 def compute_universe_rankings(
@@ -1531,6 +1572,7 @@ def compute_universe_rankings(
     max_n: int = None,
     new_entry_threshold: float = None,
     dyn_n_full_score: float = None,
+    regime_filtered_universe: bool = False,
 ) -> tuple:
     """
     Single source-of-truth ranking pipeline shared by Sharpe.py and
@@ -1548,7 +1590,10 @@ def compute_universe_rankings(
          STOCKDB.csv
       7. Apply Circuit Hit Frequency filter — band % also from STOCKDB.csv
       8. Master eligibility gate → rank eligible stocks by COMPOSITE
-      9. Compute Dynamic Market Regime Score & dynamic N
+      9. Compute Dynamic Market Regime Score & dynamic N — over the whole universe, or
+         (regime_filtered_universe=True) only over stocks passing MDTV + min CMP +
+         min market cap. Both variants are always computed and reported in
+         regime_detail (whole_* / filtered_* keys); the flag only picks which one is used.
 
     Returns
     -------
@@ -1679,19 +1724,62 @@ def compute_universe_rankings(
     result = result.join(ret_df).join(resmom_df).join(rs_z)
     result["BETA"] = beta_series
 
-    # 6. Dynamic Regime Score — measures the WHOLE universe (Signals 1-4 all
+    # 6. Dynamic Regime Score — by default measures the WHOLE universe (Signals 1-4 all
     # exclude the MDTV/EQ/circuit tradability gates), decoupled from the
     # `eligible`/RANK gate above, which still governs actual entries/exits.
+    #
+    # With regime_filtered_universe=True the four signals are instead measured only on the
+    # stocks that pass MDTV, min CMP and min market cap (the three checks that exclude
+    # illiquid / penny / micro-cap names). COMPOSITE stays the whole-universe Z-score (not
+    # re-standardised) and RANK / entries / exits are untouched. Both variants are always
+    # computed so the dashboards can show what the other setting would give.
     pct52h_mask = result["PCT_FROM_52H"] >= -25
-    regime_score, regime_detail = compute_regime_score(
-        nifty_series, pct52h_mask, result["COMPOSITE"],
-        prices_df=prices_df,
+    _regime_kw = dict(
         signal_weights=signal_weights,
         min_n=min_n,
         max_n=max_n,
         new_entry_threshold=new_entry_threshold,
         dyn_n_full_score=dyn_n_full_score,
     )
+
+    def _regime(ix=None):
+        """Regime score over the whole universe (ix=None) or only the tickers in ix."""
+        if ix is None:
+            return compute_regime_score(
+                nifty_series, pct52h_mask, result["COMPOSITE"], prices_df=prices_df, **_regime_kw)
+        return compute_regime_score(
+            nifty_series, pct52h_mask.loc[ix], result.loc[ix, "COMPOSITE"],
+            prices_df=prices_df.loc[ix], **_regime_kw)
+
+    whole_score, whole_detail = _regime()
+    # Disabled filters (min_cmp / min_market_cap = 0, no VOLUME sheet) pass everything, so the
+    # filtered population then equals the whole universe.
+    keep = (adtv_ok & result["CMP_ELIGIBLE"].astype(bool) & result["MCAP_ELIGIBLE"].astype(bool))
+    f_ix = keep[keep].index
+    f_too_small = len(f_ix) < MIN_REGIME_UNIVERSE
+    if f_too_small:
+        filt_score, filt_detail = whole_score, whole_detail
+    else:
+        filt_score, filt_detail = _regime(f_ix)
+
+    use_filtered = bool(regime_filtered_universe) and not f_too_small
+    regime_score, regime_detail = ((filt_score, filt_detail) if use_filtered
+                                   else (whole_score, whole_detail))
+    regime_detail = dict(regime_detail)
+    regime_detail.update({
+        "regime_universe":   ("filtered" if use_filtered else
+                               "whole (filtered universe too small)" if regime_filtered_universe
+                               else "whole"),
+        "regime_universe_n": int(len(f_ix)) if use_filtered else int(len(pct52h_mask)),
+        "whole_score":        round(float(whole_score), 4),
+        "whole_dynamic_n":    whole_detail["dynamic_n"],
+        "whole_allow_new":    bool(whole_detail["allow_new"]),
+        "whole_universe_n":   int(len(pct52h_mask)),
+        "filtered_score":     round(float(filt_score), 4),
+        "filtered_dynamic_n": filt_detail["dynamic_n"],
+        "filtered_allow_new": bool(filt_detail["allow_new"]),
+        "filtered_universe_n": int(len(f_ix)),
+    })
 
     return result, regime_score, regime_detail
 

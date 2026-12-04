@@ -1087,5 +1087,59 @@
     "action": "BUY",
     "quantity": 274,
     "price": 364.2
+  },
+  {
+    "id": "bab07b5c-f219-406f-8989-166e8ae1453c",
+    "date": "2026-11-16",
+    "timestamp": "2026-11-16T10:36:31.513136",
+    "ticker": "SSWL",
+    "action": "BUY",
+    "quantity": 175,
+    "price": 569.3
+  },
+  {
+    "id": "96a85435-9f2a-4651-b906-fd9bfdc6fa99",
+    "date": "2026-12-01",
+    "timestamp": "2026-12-01T15:28:37.397425",
+    "ticker": "DIVISLAB",
+    "action": "SELL",
+    "quantity": 11,
+    "price": 12140.0
+  },
+  {
+    "id": "b236626e-fef9-48c9-a9d0-58f497ceaa43",
+    "date": "2026-12-01",
+    "timestamp": "2026-12-01T15:28:59.868800",
+    "ticker": "CUPID",
+    "action": "SELL",
+    "quantity": 287,
+    "price": 431.3
+  },
+  {
+    "id": "a598a051-82fe-44d2-a017-be4d68df6491",
+    "date": "2026-12-02",
+    "timestamp": "2026-12-02T10:49:55.206244",
+    "ticker": "CUPID",
+    "action": "BUY",
+    "quantity": 115,
+    "price": 435.3
+  },
+  {
+    "id": "86e18ed3-6257-43b7-90a4-44d6c6f15fcc",
+    "date": "2026-12-02",
+    "timestamp": "2026-12-02T10:50:10.100799",
+    "ticker": "DIVISLAB",
+    "action": "BUY",
+    "quantity": 8,
+    "price": 12258.0
+  },
+  {
+    "id": "5193f1fe-8d92-461a-ace6-5a4efb269448",
+    "date": "2026-12-02",
+    "timestamp": "2026-12-02T10:50:29.306359",
+    "ticker": "RAYMOND",
+    "action": "BUY",
+    "quantity": 75,
+    "price": 1314.93
   }
 ]

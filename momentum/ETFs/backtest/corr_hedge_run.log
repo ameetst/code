@@ -1,0 +1,116 @@
+﻿  [sectors] Loaded 326 mappings from ETF_SECTOR.xlsx
+[load] C:\Users\ameet\Documents\Github\dhan_datahq\base files\History_ETFs.xlsx
+       283 tickers (non-empty) | 2609 trading days (2016-09-12 -> 2026-09-10)
+[window] 2017-10-02 -> 2026-09-10
+[signal] months 108, correlation signal on in 49%
+[regression] long-only engine vs simulate_weights: max relative gap 0.00e+00
+
+====================================================================================================
+HEADLINE  (Rs20/leg; cash 5.5%, live strategy as published with 2% cash)
+====================================================================================================
+                                   CAGR%  Vol%  MaxDD%  CAGR/vol  Calmar  CAGR% @20bps  MaxDD% @20bps  CAGR% ex-2025  Turnover/yr
+A  long only (top 4)               15.78 13.80  -26.07      1.14    0.61         14.91         -26.15          13.60         3.87
+B  + 30% short worst ETF (paper)   15.01 12.89  -17.45      1.16    0.86         13.56         -18.48          12.75         6.47
+C  + 30% short Nifty (proxy)       15.08 12.11  -16.53      1.25    0.91         13.83         -16.72          12.87         5.58
+D  long cut to 70% when on         14.77 11.55  -18.64      1.28    0.79         13.73         -18.79          12.85         4.60
+Ax long only, extended universe    17.19 15.78  -26.07      1.09    0.66         16.21         -26.15          12.10         4.32
+Bx paper, extended universe        16.76 15.15  -21.45      1.11    0.78         15.21         -21.63          11.29         6.78
+Cx Nifty proxy, extended universe  16.32 14.36  -21.04      1.14    0.78         14.95         -21.22          11.02         6.03
+Dx cut to 70%, extended universe   15.31 13.20  -18.64      1.16    0.82         14.19         -18.79          11.03         4.96
+Equal weight, 7 ETFs               13.83 12.77  -29.91      1.08    0.46         13.74         -29.93          12.29            -
+Rotation sleeve (top3 12M abs)     14.54 13.76  -17.47      1.06    0.83         13.64         -17.60          12.11            -
+Live ETF strategy (blend)          13.90 14.02  -21.73      0.99    0.64             -              -          15.04            -
+Nifty 500 buy&hold                 11.61 16.18  -38.30      0.72    0.30             -              -          11.80            -
+
+====================================================================================================
+SUB-PERIODS  (CAGR% / MaxDD% / CAGR-vol)
+====================================================================================================
+
+  2017-10 -> 2022-03
+    A  long only (top 4)                  13.27 /  -26.07 /  0.93
+    B  + 30% short worst ETF (paper)      14.16 /  -17.45 /  1.09
+    C  + 30% short Nifty (proxy)          12.60 /  -16.53 /  1.03
+    D  long cut to 70% when on            12.75 /  -18.64 /  1.07
+    Equal weight, 7 ETFs                  10.35 /  -29.91 /  0.76
+
+  2022-04 -> 2026-09
+    A  long only (top 4)                  17.97 /  -17.24 /  1.35
+    B  + 30% short worst ETF (paper)      15.47 /  -14.71 /  1.21
+    C  + 30% short Nifty (proxy)          17.22 /  -15.66 /  1.44
+    D  long cut to 70% when on            16.43 /  -14.96 /  1.47
+    Equal weight, 7 ETFs                  17.07 /  -13.04 /  1.44
+
+====================================================================================================
+CALENDAR-YEAR RETURNS %  (first and last years partial)
+====================================================================================================
+      A  long only (t  B  + 30% short   C  + 30% short   D  long cut to   Equal weight, 7  Rotation sleeve  Live ETF strate  Nifty 500 buy&h
+2017              9.7             10.0              6.5              6.8              7.8              9.1              6.4             10.4
+2018             -3.6             -4.9             -4.4             -2.7             -2.1             -5.6              2.1             -3.4
+2019             13.5             12.2             12.9             13.3              9.3              8.7              1.9              7.7
+2020             13.4             21.7             17.0             16.2             10.0              6.3             22.6             16.7
+2021             26.3             24.5             22.7             22.0             19.1             19.5              6.6             30.2
+2022              3.9              1.0              3.3              5.6             10.3              1.5             19.3              3.0
+2023             33.7             31.3             34.0             32.9             25.0             36.0             34.5             25.8
+2024             18.3             14.0             15.5             14.0             22.8             28.6             29.0             15.2
+2025             29.9             30.1             29.7             26.8             22.7             31.5              1.1              6.7
+2026              1.0             -0.1              2.6              1.2              1.3              1.4              5.8             -3.9
+
+====================================================================================================
+DOES THE SIGNAL PREDICT ANYTHING?  mean next-month return by state (core universe)
+====================================================================================================
+           on: mean%  on: months  off: mean%  off: months  t(on-off)
+leg                                                                 
+top 4           1.03          53        1.63           54      -0.75
+worst ETF       0.46          53        1.20           54      -0.63
+NIFTYBEES       0.55          53        1.55           54      -1.07
+
+====================================================================================================
+PAIRED BLOCK BOOTSTRAP vs A (6-month blocks, 5000 resamples)
+====================================================================================================
+  B  + 30% short worst ETF (paper)     dCAGR [-3.84, +2.01] pts   dCAGR/vol [-0.31, +0.25]   P(better) 52%
+  C  + 30% short Nifty (proxy)         dCAGR [-2.76, +1.78] pts   dCAGR/vol [-0.05, +0.37]   P(better) 92%
+  D  long cut to 70% when on           dCAGR [-3.09, +1.05] pts   dCAGR/vol [-0.01, +0.31]   P(better) 97%
+
+====================================================================================================
+SENSITIVITY  (core universe, Rs20/leg)
+====================================================================================================
+                                                      CAGR%  Vol%  MaxDD%  CAGR/vol  Calmar  signal on%
+group       case                                                                                       
+gate        B short worst, gate=on                    15.01 12.89  -17.45      1.16    0.86       49.07
+            C short Nifty, gate=on                    15.08 12.11  -16.53      1.25    0.91       49.07
+            D cut to 70%, gate=on                     14.77 11.55  -18.64      1.28    0.79       49.07
+            B short worst, gate=off                   13.41 13.51  -24.51      0.99    0.55       49.07
+            C short Nifty, gate=off                   12.80 12.83  -24.99      1.00    0.51       49.07
+            D cut to 70%, gate=off                    13.34 12.23  -25.78      1.09    0.52       49.07
+            B short worst, gate=always                12.66 12.58  -16.14      1.01    0.78       49.07
+            C short Nifty, gate=always                12.12 10.98  -15.31      1.10    0.79       49.07
+            D cut to 70%, gate=always                 12.35  9.62  -18.32      1.28    0.67       49.07
+            constant long 85% (D's average exposure)  14.11 11.75  -22.29      1.20    0.63       49.07
+weight      B short worst 5%                          15.66 13.52  -24.57      1.16    0.64       49.07
+            C short Nifty 5%                          15.67 13.47  -24.50      1.16    0.64       49.07
+            B short worst 10%                         15.55 13.29  -23.05      1.17    0.67       49.07
+            C short Nifty 10%                         15.56 13.15  -22.92      1.18    0.68       49.07
+            B short worst 20%                         15.29 12.98  -20.01      1.18    0.76       49.07
+            C short Nifty 20%                         15.33 12.59  -19.74      1.22    0.78       49.07
+            B short worst 40%                         14.70 13.02  -18.08      1.13    0.81       49.07
+            C short Nifty 40%                         14.80 11.72  -15.12      1.26    0.98       49.07
+            B short worst 50%                         14.36 13.36  -19.85      1.07    0.72       49.07
+            C short Nifty 50%                         14.50 11.44  -14.86      1.27    0.98       49.07
+n_long      A top 3                                   17.59 14.93  -23.37      1.18    0.75       49.07
+            B top 3                                   16.75 14.24  -19.57      1.18    0.86       49.07
+            A top 5                                   14.80 13.46  -28.27      1.10    0.52       49.07
+            B top 5                                   14.06 12.46  -19.67      1.13    0.71       49.07
+corr window B corr 10/250                             13.77 13.00  -18.30      1.06    0.75       50.00
+            C corr 10/250                             14.31 12.15  -16.42      1.18    0.87       50.00
+            B corr 40/250                             13.33 13.09  -18.89      1.02    0.71       48.15
+            C corr 40/250                             13.96 12.18  -17.94      1.15    0.78       48.15
+            B corr 60/250                             14.12 12.95  -18.89      1.09    0.75       52.78
+            C corr 60/250                             14.65 12.15  -17.63      1.21    0.83       52.78
+            B corr 20/120                             14.56 13.01  -17.61      1.12    0.83       50.93
+            C corr 20/120                             14.82 12.14  -16.53      1.22    0.90       50.93
+score       A rank-average score                      15.66 13.62  -23.81      1.15    0.66       49.07
+            B rank-average score                      15.50 12.66  -17.34      1.22    0.89       49.07
+carry       B with 3% p.a. borrow cost                14.48 12.90  -17.64      1.12    0.82       49.07
+            C with 5% p.a. futures premium earned     15.96 12.10  -16.42      1.32    0.97       49.07
+
+Chart -> C:\Users\ameet\Documents\Github\code\momentum\ETFs\backtest\corr_hedge_equity_curve.png

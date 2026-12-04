@@ -1,0 +1,159 @@
+{# Description tab body. Included by dashboard.html; every number comes from `desc` (the live CONFIG) so it cannot go stale. #}
+<h2>Strategy Description — Live Rules</h2>
+
+{% if desc.variant != 'live' %}
+  <div class="alert warn">The active rule-set is <b>{{ desc.variant }}</b> ({{ desc.variant_label }}), not <b>live</b>. This page describes the live rules, so parts of it do not apply until
+    <code>STRATEGY_VARIANT</code> is set back to <code>live</code> in <code>strategy_config.json</code>.</div>
+{% endif %}
+
+<div class="prose">
+  <p>A weekly, rules-based <b>momentum strategy for Indian exchange-traded funds</b>. It holds up to <b>{{ desc.top_n }} ETFs at equal weight</b>
+    ({{ desc.slot_pct }} each), picks them by recent risk-adjusted trend strength, opens new positions only while the Nifty 500 is above its
+    {{ desc.ema }}-day EMA, and sells an ETF only when one of three exit rules trips. The dashboard produces <b>signals</b> — it never places orders;
+    you trade yourself and log the trades in the Tradelog &amp; MTM tab.</p>
+</div>
+
+<div class="metrics">
+  <div class="metric"><div class="label">Positions</div><div class="value">Up to {{ desc.top_n }}</div><div class="hint">{{ desc.slot_pct }} each, equal weight</div></div>
+  <div class="metric"><div class="label">Review cadence</div><div class="value">Weekly</div><div class="hint">hold-and-replace</div></div>
+  <div class="metric"><div class="label">Regime now</div><div class="value">{{ desc.regime_label }}</div><div class="hint">{{ desc.new_slots }} of {{ desc.top_n }} new-buy slots open</div></div>
+  <div class="metric"><div class="label">Universe</div><div class="value">{{ desc.universe }} ETFs</div><div class="hint">{{ desc.investable }} investable today</div></div>
+</div>
+
+<h3>The pipeline in four steps</h3>
+<div class="steps">
+  <div class="step"><span class="n">1</span><b>Screen</b><span>Drop ETFs that are far below their 52-week high.</span></div>
+  <div class="step"><span class="n">2</span><b>Score &amp; rank</b><span>Rank the survivors on Sharpe and Clenow momentum.</span></div>
+  <div class="step"><span class="n">3</span><b>Regime check</b><span>Is the Nifty 500 above its {{ desc.ema }}-day EMA? If not, no new buys.</span></div>
+  <div class="step"><span class="n">4</span><b>Allocate &amp; exit</b><span>Keep what still passes the exit rules; fill open slots from the ranking.</span></div>
+</div>
+
+<hr>
+
+<div class="prose">
+  <h3>Universe and data</h3>
+  <ul>
+    <li><b>Universe:</b> {{ desc.universe }} ETFs, with daily closing prices in the price file (<code>{{ default_input }}</code>), most recent close <b>{{ desc.asof }}</b>.
+      Days with a missing price are carried forward from the previous close.</li>
+    <li><b>Sectors:</b> each ETF is mapped to a sector from <code>ETF_SECTOR.xlsx</code>, falling back to keywords in its name, then to <code>OTHER</code>. The sector drives the sector cap in Step 4.</li>
+    <li><b>Excluded sectors:</b> {{ desc.exclude|join(', ') or 'none' }}{% if desc.exclude %} ({{ desc.n_excluded }} ETF{{ '' if desc.n_excluded == 1 else 's' }} today). These are cash-like funds with almost no volatility, so their Sharpe ratios are extreme and would distort the cross-sectional scores. They are never ranked or bought.{% endif %}</li>
+  </ul>
+
+  <h3>Step 1 — Screen: stay close to the 52-week high</h3>
+  <p>The <b>52-week high</b> is the highest close in the last 252 trading days. An ETF passes if its latest close is <b>within {{ desc.screen_dd }}</b> of that high
+    (that is, at least {{ desc.screen_floor }} of it). This removes ETFs that are merely bouncing off a deep drawdown rather than showing genuine momentum.
+    An ETF with no usable price history is not penalised. Failing ETFs get <b>no rank</b> and are not part of the pool used for scoring.
+    Today <b>{{ desc.investable }}</b> of {{ desc.universe }} ETFs pass.</p>
+
+  <h3>Step 2 — Score and rank</h3>
+  <p>Each investable ETF gets two momentum scores, which are blended into one ranking score.</p>
+  <h4>Sharpe composite</h4>
+  <p>For each of two look-back windows ({{ desc.win6 }} and {{ desc.win3 }} trading days) the ETF's annualised Sharpe ratio is computed from daily log returns, net of a
+    {{ desc.rf }} annual risk-free rate:</p>
+  <div class="formula">Sharpe = mean(daily log return − risk-free/day) ÷ stdev(daily log return − risk-free/day) × √{{ desc.ann }}</div>
+  <p>Each Sharpe is converted to a Z-score across all investable ETFs (how many standard deviations above the pool average), then combined:
+    <b>Composite = {{ desc.w6 }} × Z(Sharpe {{ desc.win6 }}d) + {{ desc.w3 }} × Z(Sharpe {{ desc.win3 }}d)</b>. The longer window supplies the trend; the shorter one tilts towards recent strength.</p>
+  <h4>Clenow momentum ({{ desc.cl_win }} days)</h4>
+  <p>From Andreas Clenow's <i>Stocks on the Move</i>: fit a straight line to the <b>logarithm of price</b> over the last {{ desc.cl_win }} closes.</p>
+  <div class="formula">Clenow = ( exp(slope × {{ desc.cl_days }}) − 1 ) × 100 × R²</div>
+  <p>The annualised slope measures how fast the ETF is rising, and R² measures how <i>straight</i> the climb is, so a smooth steady trend scores higher than a jumpy one with the same return.
+    If any single-day move inside the window exceeds <b>{{ desc.cl_gap }}</b>, the ETF gets no Clenow score (Clenow's gap exclusion). The score is also Z-scored across the pool.</p>
+  <h4>Final ranking</h4>
+  <p><b>Blend Score = {{ desc.blend_s }} × Sharpe composite + {{ desc.blend_c }} × Z(Clenow)</b>. If one of the two is unavailable for an ETF, the other is used at its own weight
+    (it is not rescaled). The ETFs are then ranked from best (1) down; this is the <b>Inv Rank</b> shown in the tables. The Full Rankings tab shows the Blend Score, both Sharpe ratios and the Clenow score for every ETF.</p>
+
+  <h3>Step 3 — Regime filter: is the market trending up?</h3>
+  <p>The regime is a single comparison: the <b>Nifty 500 index's latest completed close versus its {{ desc.ema }}-day exponential moving average</b>.</p>
+  <ul>
+    <li><b>BULL (risk-on)</b> — close above the EMA. Up to {{ desc.top_n }} positions may be held and open slots can be filled with new buys.</li>
+    <li><b>BEAR (risk-off)</b> — close at or below the EMA. <b>No new buys</b>; empty slots stay in cash until the regime turns BULL again.</li>
+  </ul>
+  <div class="alert info"><b>The regime never sells anything.</b> In a BEAR regime the strategy holds the ETFs it already owns; they leave only when one of the exit rules below trips.
+    Right now the regime is <b>{{ desc.regime_label }}</b> with {{ desc.new_slots }} of {{ desc.top_n }} new-buy slots open.</div>
+  <p>The index level comes from <code>{{ desc.index_ticker }}</code> (Yahoo Finance), cached daily. If that fails, it falls back to the ETF <code>{{ desc.regime_ticker }}</code> and then
+    <code>{{ desc.fallbacks }}</code> from the price file; if nothing is available the regime defaults to BULL. The signal uses the last <i>completed</i> session, not an intraday price.
+    The chart in the Regime filter section also draws a 200-day EMA for context; it is not part of the rules.</p>
+
+  <h3>Step 4 — Allocation: weekly hold-and-replace</h3>
+  <p>Each week the rebalance is built from the ETFs the strategy already holds:</p>
+  <ol>
+    <li><b>Check every current holding</b> against the three exit rules below.</li>
+    <li><b>Keep every holding that passes.</b> Nothing is trimmed or topped up, so there is no turnover for the sake of it.</li>
+    <li><b>If the regime is BULL, fill any open slots</b> (up to {{ desc.top_n }} in total) with the best-ranked investable ETFs that are not already held,
+      skipping any whose sector already has {{ desc.sector_cap }} ETF (the sector cap, which stops duplicates tracking the same index from filling the portfolio).</li>
+    <li><b>Otherwise leave the slot in cash</b> — because the regime is BEAR, or no remaining ETF qualifies.</li>
+  </ol>
+  <p>Each slot is {{ desc.slot_pct }} of the portfolio at entry. The sector cap applies to <i>new</i> buys only; an ETF you already hold is never dropped because of its sector.</p>
+
+  <h3>Exit rules</h3>
+  <p>A holding is sold when <b>any one</b> of these fires. This is the only way a position is ever closed.</p>
+</div>
+
+<div class="table-wrap prose-table">
+  <table class="data wrap">
+    <thead><tr><th>Rule</th><th>Trigger</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><b>Far from the 52-week high</b></td><td>More than <b>{{ desc.exit_dd }}</b> below its 52-week high</td><td>The uptrend has broken down.</td></tr>
+      <tr><td><b>Rank decay</b></td><td>Investable rank worse than <b>{{ desc.exit_rank }}</b></td><td>It is no longer among the stronger momentum ETFs. The wide cutoff avoids selling on minor rank noise.</td></tr>
+      <tr><td><b>Trailing stop</b></td><td>Price <b>{{ desc.tsl }}</b> or more below its peak since entry</td><td>Locks in gains and caps the damage when a position turns.</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="prose">
+  <p>An ETF that has dropped out of the ranking universe altogether is also sold. The peak for the trailing stop is the highest price since you entered: the Tradelog tab uses the highest daily close since your first buy, and the
+    rebalance log carries the peak forward each week. Between weekly runs you can check the stop daily with <code>python etf_momentum_ranking.py --tsl</code>, which fetches live prices and flags breaches — it is advisory and does not sell anything.
+    Sells and buys are signals: you execute them, then log them. When a position is sold in a BULL regime, its slot is refilled in the same run.</p>
+
+  <h3>The weekly routine</h3>
+  <ol>
+    <li><b>Update prices</b> so the price file has the latest closes.</li>
+    <li><b>Run Weekly Rebalance</b> (button on the Current Recommendation tab, or <code>python etf_momentum_ranking.py</code>). This rebuilds the ranking, writes <code>etf_rankings.xlsx</code> and records the week's portfolio in <code>holdings_log.json</code>.</li>
+    <li><b>Review</b> the Top 5 Ranking, the Strategy Portfolio (logged) and any red exit alerts on the Tradelog &amp; MTM tab.</li>
+    <li><b>Trade</b> any sells and buys at your broker, then <b>log them</b> in Tradelog &amp; MTM so the dashboard tracks your real holdings.</li>
+  </ol>
+
+  <h3>How to read the dashboard</h3>
+  <ul>
+    <li><b>Regime filter</b> (top of Current Recommendation): the Nifty 500 against its 50-day EMA, which decides whether new buys are allowed.</li>
+    <li><b>Top 5 Ranking:</b> today's recommendation, built from <i>your tradelog holdings</i> (those still passing the exit rules) plus the best-ranked ETFs to fill any open slots. With an empty tradelog it is simply the five best-ranked ETFs after the sector cap.</li>
+    <li><b>Strategy Portfolio (logged):</b> what the weekly log says the strategy holds. Because positions are kept until an exit rule trips, this can differ from the fresh Top 5.</li>
+    <li><b>Recommended Since:</b> the date the ETF started its current unbroken run in the log. <b>Gain/Loss Since:</b> price now minus the close on or before that date, per unit and in %. An ETF the log has never held has no date.</li>
+    <li><b>Full Rankings:</b> every ETF with its scores, filterable and sortable. <b>Configuration:</b> the parameters below. <b>Tradelog &amp; MTM:</b> your actual holdings, profit and loss, and exit alerts.
+      <b>Rotation Sleeve</b> is a separate monthly paper-only strategy and is not part of these rules.</li>
+  </ul>
+
+  <h3>Current parameters</h3>
+  <p>These are the live values. Change them on the Configuration tab.</p>
+</div>
+
+<div class="table-wrap prose-table">
+  <table class="data wrap">
+    <thead><tr><th>Parameter</th><th class="num">Value</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Positions (Top N)</td><td class="num">{{ desc.top_n }}</td><td>Maximum ETFs held; each is {{ desc.slot_pct }} at entry</td></tr>
+      <tr><td>Sector cap</td><td class="num">{{ desc.sector_cap }}</td><td>Maximum ETFs per sector when making new buys</td></tr>
+      <tr><td>Screen: distance from 52-week high</td><td class="num">{{ desc.screen_dd }}</td><td>Maximum allowed to enter the investable pool</td></tr>
+      <tr><td>Sharpe windows</td><td class="num">{{ desc.win6 }}d / {{ desc.win3 }}d</td><td>Weights {{ desc.w6 }} / {{ desc.w3 }} in the Sharpe composite</td></tr>
+      <tr><td>Risk-free rate</td><td class="num">{{ desc.rf }}</td><td>Annual rate deducted in the Sharpe calculation</td></tr>
+      <tr><td>Clenow window / gap limit</td><td class="num">{{ desc.cl_win }}d / {{ desc.cl_gap }}</td><td>Regression window and the one-day move that voids the score</td></tr>
+      <tr><td>Blend weights</td><td class="num">{{ desc.blend_s }} / {{ desc.blend_c }}</td><td>Sharpe composite / Clenow in the final Blend Score</td></tr>
+      <tr><td>Regime EMA</td><td class="num">{{ desc.ema }}d</td><td>Nifty 500 above it = BULL, otherwise BEAR</td></tr>
+      <tr><td>Exit: distance from 52-week high</td><td class="num">{{ desc.exit_dd }}</td><td>Sell when further below the high than this</td></tr>
+      <tr><td>Exit: rank</td><td class="num">{{ desc.exit_rank }}</td><td>Sell when the investable rank is worse than this</td></tr>
+      <tr><td>Trailing stop</td><td class="num">{{ desc.tsl }}</td><td>Sell when this far below the peak since entry</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="prose">
+  <h3>Limits and risks</h3>
+  <ul>
+    <li><b>Momentum lags.</b> The rules follow trends, so they are late at turning points and can lose in choppy or sideways markets. The regime test can flip repeatedly when the index hovers around its EMA.</li>
+    <li><b>Holding through risk-off.</b> Because the regime never forces a sale, a market fall is absorbed until each ETF's own exit rule trips. Only those three rules limit a loss.</li>
+    <li><b>Weights drift.</b> Positions start at equal weight but are never rebalanced against each other, so winners grow larger over time.</li>
+    <li><b>No liquidity, cost or tax model.</b> The rules have no volume or spread filter, and brokerage, impact and taxes are not included in any figure shown. Check that an ETF trades enough before acting.</li>
+    <li><b>Prices are closes.</b> Rankings use the last completed close; live prices (Dhan, with Yahoo as backup) are indicative and are used only for the Gain/Loss and MTM figures.</li>
+    <li>This page describes how the rules work. It is not investment advice, and nothing here predicts future returns.</li>
+  </ul>
+</div>

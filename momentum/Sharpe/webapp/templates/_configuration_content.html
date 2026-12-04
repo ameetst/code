@@ -138,6 +138,25 @@
     </label>
   </div>
 
+  <div class="form-row">
+    <label class="checkbox-label">
+      <input type="checkbox" name="regime_on_filtered_universe" {{ "checked" if cfg.regime_on_filtered_universe }}>
+      Compute the regime score on the liquidity-filtered universe
+    </label>
+  </div>
+  <p class="caption">Off (default): the four regime signals measure the whole universe. On: they measure only
+     the stocks that pass the MDTV, Min CMP and Min Market Cap filters above (a disabled filter passes
+     everything). Ranking, entries and exits are unchanged either way. Takes effect after Save.</p>
+  {% if regime_cmp and regime_cmp.get("filtered_universe_n") is not none %}
+    <p class="caption">ℹ️ Whole universe ({{ regime_cmp.whole_universe_n }} stocks):
+       score {{ '%.2f'|format(regime_cmp.whole_score) }} → {{ regime_cmp.whole_dynamic_n }} holdings,
+       {{ 'new buys allowed' if regime_cmp.whole_allow_new else 'no new buys' }}
+       &nbsp;|&nbsp; Filtered ({{ regime_cmp.filtered_universe_n }} stocks):
+       score {{ '%.2f'|format(regime_cmp.filtered_score) }} → {{ regime_cmp.filtered_dynamic_n }} holdings,
+       {{ 'new buys allowed' if regime_cmp.filtered_allow_new else 'no new buys' }}.
+       In use: <strong>{{ regime_cmp.regime_universe }}</strong>.</p>
+  {% endif %}
+
   <div class="save-row">
     <button type="submit" class="btn-primary">Save Configuration</button>
     <button type="button" class="btn-primary" hx-post="{{ url_for('configuration.refresh_rankings') }}"

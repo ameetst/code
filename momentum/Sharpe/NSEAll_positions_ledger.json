@@ -1,8 +1,8 @@
 {
   "CUPID": {
-    "entry_date": "2026-10-08",
-    "entry_price": 351.3,
-    "qty": 287.0
+    "entry_date": "2026-12-02",
+    "entry_price": 435.3,
+    "qty": 115.0
   },
   "LAURUSLABS": {
     "entry_date": "2026-11-16",
@@ -23,6 +23,11 @@
     "entry_date": "2026-11-09",
     "entry_price": 4218.0,
     "qty": 23.0
+  },
+  "ANANDRATHI": {
+    "entry_date": "2026-12-02",
+    "entry_price": 2427.8,
+    "qty": 41.0
   },
   "ATHERENERG": {
     "entry_date": "2026-09-21",
@@ -45,9 +50,9 @@
     "qty": 112.0
   },
   "DIVISLAB": {
-    "entry_date": "2026-08-31",
-    "entry_price": 9217.0,
-    "qty": 11.0
+    "entry_date": "2026-12-02",
+    "entry_price": 12258.0,
+    "qty": 8.0
   },
   "KRISHANA": {
     "entry_date": "2026-11-09",
@@ -98,5 +103,10 @@
     "entry_date": "2026-11-16",
     "entry_price": 569.3,
     "qty": 175.0
+  },
+  "RAYMOND": {
+    "entry_date": "2026-12-02",
+    "entry_price": 1314.93,
+    "qty": 75.0
   }
 }

@@ -119,7 +119,7 @@
     act(e.currentTarget, () => api("POST", "/api/rotation/reset")));
 
   // ── Tabs (current tab lives in the URL hash so reloads stay put) ──
-  const TABS = ["recommendation", "rankings", "config", "tradelog", "rotation"];
+  const TABS = ["recommendation", "rankings", "config", "tradelog", "rotation", "description"];
   function showTab(name) {
     if (!TABS.includes(name)) name = TABS[0];
     $$(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));

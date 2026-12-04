@@ -5,5 +5,12 @@
     "Breadth": 0.594,
     "Momentum": 0.431,
     "Dynamic N": 21
+  },
+  {
+    "date": "2026-11-29",
+    "Composite": 0.4714,
+    "Breadth": 0.575,
+    "Momentum": 0.435,
+    "Dynamic N": 20
   }
 ]

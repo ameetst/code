@@ -209,6 +209,27 @@ def build_view() -> dict:
     cfg_path = ROOT / "strategy_config.json"
     default_input = cfg.get("INPUT_FILE", "ETF_updated.xlsx")
 
+    # ── Description tab: every number is read from the live CONFIG, so the text cannot go stale ──
+    C, variant = emr.CONFIG, emr.get_variant()
+    pct = lambda x: f"{x * 100:.0f}%"
+    desc = dict(
+        top_n=C.TOP_N, slot_pct=pct(1 / C.TOP_N), sector_cap=C.SECTOR_CAP,
+        win6=C.WINDOW_6M, win3=C.WINDOW_3M, w6=pct(C.SHARPE_W6M), w3=pct(C.SHARPE_W3M),
+        rf=pct(C.DAILY_RF * C.ANNUALIZE), ann=C.ANNUALIZE,
+        blend_s=pct(C.BLEND_W_SHARPE), blend_c=pct(C.BLEND_W_CLENOW),
+        cl_win=C.CLENOW_WINDOW, cl_days=C.CLENOW_TRADING_DAYS, cl_gap=pct(C.CLENOW_GAP_MAX),
+        screen_dd=pct(C.MAX_DRAWDOWN_FROM_HIGH), screen_floor=pct(1 - C.MAX_DRAWDOWN_FROM_HIGH),
+        exclude=list(C.EXCLUDE_SECTORS),
+        ema=C.TREND_FAST_EMA_WINDOW, index_ticker=C.REGIME_INDEX_TICKER,
+        regime_ticker=C.REGIME_TICKER, fallbacks=", ".join(C.REGIME_FALLBACKS),
+        exit_dd=pct(C.EXIT_MAX_DD_FROM_HIGH), exit_rank=C.EXIT_MAX_RANK, tsl=pct(C.TSL_THRESHOLD),
+        variant=variant["name"], variant_label=variant.get("label", variant["name"]),
+        regime_label=regime["label"], new_slots=regime["active_slots"],
+        universe=len(meta), investable=int(ranking["SCREEN_PASS"].sum()),
+        n_excluded=int(ranking["SECTOR"].isin(C.EXCLUDE_SECTORS).sum()),
+        asof=f"{prices.index[-1]:%d %b %Y}", n_held=len(held),
+    )
+
     # ── Tab 4: tradelog & MTM ──
     holdings = sorted(holdings_metrics, key=lambda h: h["Unrealized PnL"], reverse=True)
     for h in holdings:
@@ -233,7 +254,7 @@ def build_view() -> dict:
     return dict(
         fatal=None, notices=notices, price_date=price_date,
         banner=banner, regime_view=regime_view, rotation=rotation,
-        alloc_rows=alloc_rows, alloc_basis=alloc_basis, logged_rows=logged_rows, logged_run=logged_run,
+        alloc_rows=alloc_rows, alloc_basis=alloc_basis, logged_rows=logged_rows, logged_run=logged_run, desc=desc,
         rank_rows=rank_rows,
         sectors=sorted({r["sector"] for r in rank_rows}),
         universe=len(meta),

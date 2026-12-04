@@ -34,6 +34,8 @@ def _view_model():
     detail = bundle.regime_detail
     score = bundle.regime_score
     entry_gate, _full_score = ml.regime_band(cfg)
+    universe_value, universe_tip = ml.regime_universe_display(
+        detail, float(cfg["min_turnover"]), float(cfg["min_cmp"]), float(cfg["min_market_cap"]))
 
     vix_value, vix_source = dhan_client.get_live_vix()
     adv, dec, ad_ratio = regime.compute_ad_ratio(bundle.prices_df)
@@ -57,7 +59,7 @@ def _view_model():
             "entry_threshold": entry_gate,
             "entry_label": "NEW BUYS ALLOWED" if detail["allow_new"]
                            else f"NO NEW BUYS (< {entry_gate:g})",
-            "eligible_52h": rankings.eligible_52h_count(bundle),
+            "universe_value": universe_value, "universe_tip": universe_tip,
             "signals": [
                 {"label": regime.SIGNAL_LABELS.get(k, k), "weight_pct": regime.SIGNAL_WEIGHTS_PCT.get(k),
                  "value": detail[k]}

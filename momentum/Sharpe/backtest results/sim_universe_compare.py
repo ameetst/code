@@ -54,6 +54,10 @@ nifty_ff = nifty_series.ffill()
 n1000_names = pd.read_excel(N1000_FILE, sheet_name="DATA", header=0).iloc[:, 0].astype(str).str.strip().tolist()
 n1000_set = set(n1000_names) & set(tick)
 print(f"N1000 template names {len(n1000_names)}, present in history file {len(n1000_set)}", flush=True)
+N750_FILE = "C:/Users/ameet/Documents/Github/dhan_datahq/base files/N750.xlsx"
+_n750 = pd.read_excel(N750_FILE, sheet_name="DATA", header=0).iloc[:, 0].astype(str).str.strip().tolist()
+n750_set = (set(_n750) - {"NIFTY500"}) & set(tick)
+print(f"N750 template names {len(_n750)}, present in history file {len(n750_set)}", flush=True)
 
 # ---- point-in-time turnover (same semantics as ml.compute_turnover) ----
 D = (P * volume_df.values) / 1e7
@@ -73,10 +77,12 @@ def turn_at(idx):
 def members_for(uni, idx, t12):
     if uni == "n1000_cur":
         return [t for t in tick if t in n1000_set]
-    if uni == "top1000_pit":
+    if uni == "n750_cur":
+        return [t for t in tick if t in n750_set]
+    if uni in ("top1000_pit", "top750_pit"):
         has_px = pd.Series(LVP[:, idx] >= idx - 5, index=tick)          # priced within the last ~week (idx can be a holiday column)
         cand = t12[has_px & t12.notna()]
-        return cand.nlargest(1000).index.tolist()
+        return cand.nlargest(1000 if uni == 'top1000_pit' else 750).index.tolist()
     return tick
 
 def lean(uni, idx, t12, t6):
@@ -108,7 +114,7 @@ t0 = datetime.datetime.now()
 TURN = {}
 for i, d in enumerate(valid_dates[:-1]):
     idx = dates.index(d)
-    need = [u for u in ("n1000_cur", "top1000_pit") if (u, d) not in cache]
+    need = [u for u in ("n1000_cur", "top1000_pit", "n750_cur", "top750_pit") if (u, d) not in cache]
     if d not in old and ("nseall", d) not in cache:
         need.append("nseall")                       # weeks missing from the biweekly NSEAll cache (STEP=1)
     elif i in (60, 150) and ("val", d) not in cache and d in old:
@@ -163,7 +169,7 @@ def get_vol(tk, idx):
     vol_cache[key] = out
     return out
 
-UNIS = ["nseall", "n1000_cur", "top1000_pit"]
+UNIS = ["nseall", "n750_cur", "top750_pit", "n1000_cur", "top1000_pit"]
 states = {(u, m): {"port": {}, "equity": 2_000_000.0, "nifty": 2_000_000.0, "log": []}
           for u in UNIS for m in ("hold", "cash")}
 for i in range(len(valid_dates) - 1):

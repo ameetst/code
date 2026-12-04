@@ -4,7 +4,7 @@ sharpe_dashboard.py
 Sharpe Momentum Strategy — Streamlit Dashboard (v3 — Dynamic Regime Engine)
 Run:  streamlit run sharpe_dashboard.py
 """
-import sys, json, datetime, uuid, shutil, tempfile, io
+import sys, json, datetime, uuid, shutil, tempfile, io, html
 from pathlib import Path
 import streamlit as st
 import pandas as pd
@@ -358,6 +358,8 @@ def append_regime_history(universe_name, score, detail):
         "Momentum":  round(detail.get("momentum_score", 0.0), 4),
         "Dynamic N": detail.get("dynamic_n", 0),
     }
+    if detail.get("regime_universe", "whole") == "filtered":
+        entry["Regime Universe"] = "filtered"   # absent = whole universe (the original definition)
 
     # Update today's entry if it exists, otherwise append
     for i, h in enumerate(history):
@@ -586,6 +588,8 @@ if "cfg_regime_entry_threshold" not in st.session_state:
     st.session_state.cfg_regime_entry_threshold = _saved_cfg["regime_entry_threshold"]
 if "cfg_regime_full_score" not in st.session_state:
     st.session_state.cfg_regime_full_score = _saved_cfg["regime_full_score"]
+if "cfg_regime_filtered_universe" not in st.session_state:
+    st.session_state.cfg_regime_filtered_universe = bool(_saved_cfg.get("regime_on_filtered_universe", False))
 
 # Derive runtime values from session state
 selected_file = st.session_state.cfg_file
@@ -623,6 +627,7 @@ _regime_band_in = (float(st.session_state.cfg_regime_entry_threshold),
 NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE = ml.regime_band({
     "regime_entry_threshold": _regime_band_in[0], "regime_full_score": _regime_band_in[1]})
 _regime_band_ok = (NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE) == _regime_band_in
+regime_filtered_universe = bool(st.session_state.cfg_regime_filtered_universe)
 
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 RFR_ANNUAL   = 0.07
@@ -637,6 +642,8 @@ params = {
         "Top N":            f"Dynamic ({MIN_N}–{MAX_N})",
         "Entry Gate":       f"Regime score >= {NEW_ENTRY_THRESHOLD:g}",
         "Full-Size Score":  f"Target N reaches Max Positions at regime score {DYN_N_FULL_SCORE:g}",
+        "Regime Universe": ("Liquidity-filtered (MDTV + min CMP + min market cap)"
+                            if regime_filtered_universe else "Whole universe"),
         "Hold Lock":        "28 days",
         "52H Filter":       ">= -25%",
         "Rel 52H DD Exit":  f"< {rel_dd_breach_threshold:.0f}% (respects hold lock)",
@@ -663,7 +670,7 @@ def load_volume_data(filepath):
 def compute_all(_prices_df, _nifty_series, _stock_tickers, _volume_df,
                 _min_turnover_cr, _min_cmp, _min_market_cap, _eq_series_filter, _circuit_filter_enabled,
                 _circuit_threshold, _stockdb_csv, signal_weights, min_n, max_n,
-                new_entry_threshold, dyn_n_full_score):
+                new_entry_threshold, dyn_n_full_score, regime_filtered_universe=False):
     return ml.compute_universe_rankings(
         _prices_df, _nifty_series, _stock_tickers,
         volume_df=_volume_df,
@@ -682,6 +689,7 @@ def compute_all(_prices_df, _nifty_series, _stock_tickers, _volume_df,
         max_n=max_n,
         new_entry_threshold=new_entry_threshold,
         dyn_n_full_score=dyn_n_full_score,
+        regime_filtered_universe=regime_filtered_universe,
     )
 
 def load_ledger(path):
@@ -726,7 +734,8 @@ try:
         prices_df, nifty_series, stock_tickers, volume_df, min_turnover_cr, min_cmp, min_market_cap,
         eq_series_filter, circuit_filter_enabled, circuit_threshold,
         str(band_csv),
-        SIGNAL_WEIGHTS, MIN_N, MAX_N, NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE)
+        SIGNAL_WEIGHTS, MIN_N, MAX_N, NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE,
+        regime_filtered_universe)
 except Exception as e:
     st.error(f"Error computing rankings: {e}"); st.stop()
 
@@ -899,11 +908,11 @@ with c3:
         f"</div>",
         unsafe_allow_html=True)
 with c4:
-    eligible_count = (result['PCT_FROM_52H'] >= -25).sum()
+    universe_value, universe_tip = ml.regime_universe_display(regime_detail, min_turnover_cr, min_cmp, min_market_cap)
     st.markdown(
-        f"<div style='background-color:#F0F2F6; border-radius:8px; padding:7px 14px;'>"
-        f"<p style='font-size:14px; color:#6B7A8D; margin:0 0 1px 0; line-height:1.3;'>Eligible (52H)</p>"
-        f"<p style='font-size:19px; font-weight:700; margin:0; white-space:nowrap;'>{eligible_count}</p>"
+        f"<div title='{html.escape(universe_tip, quote=True)}' style='background-color:#F0F2F6; border-radius:8px; padding:7px 14px;'>"
+        f"<p style='font-size:14px; color:#6B7A8D; margin:0 0 1px 0; line-height:1.3;'>Regime Universe</p>"
+        f"<p style='font-size:19px; font-weight:700; margin:0; white-space:nowrap;'>{universe_value}</p>"
         f"</div>",
         unsafe_allow_html=True)
 with c5:
@@ -2213,6 +2222,21 @@ with tab_config:
                    f"{'new buys allowed' if allow_new else 'no new buys'}). "
                    f"Shared with Sharpe.py once saved.")
 
+    st.toggle("Compute regime score on the liquidity-filtered universe",
+              key="cfg_regime_filtered_universe",
+              help="Off (default): the four regime signals measure the whole universe. On: they measure "
+                   "only stocks that pass the MDTV, Min CMP and Min Market Cap filters above (disabled "
+                   "filters pass everything). Ranking, entries and exits are unchanged either way.")
+    if "filtered_universe_n" in regime_detail:
+        st.caption(
+            f"ℹ️ Whole universe ({regime_detail['whole_universe_n']} stocks): "
+            f"score {regime_detail['whole_score']:.2f} → {regime_detail['whole_dynamic_n']} holdings, "
+            f"{'new buys allowed' if regime_detail['whole_allow_new'] else 'no new buys'}  |  "
+            f"Filtered ({regime_detail['filtered_universe_n']} stocks): "
+            f"score {regime_detail['filtered_score']:.2f} → {regime_detail['filtered_dynamic_n']} holdings, "
+            f"{'new buys allowed' if regime_detail['filtered_allow_new'] else 'no new buys'}. "
+            f"In use: **{regime_detail['regime_universe']}**.")
+
     st.divider()
     st.markdown("#### 📋 Strategy Parameters (Read-only)")
 
@@ -2242,6 +2266,7 @@ with tab_config:
                 "hold_rank_buffer":       int(st.session_state.cfg_hold_rank_buffer),
                 "regime_entry_threshold": float(NEW_ENTRY_THRESHOLD),   # validated band (see ml.regime_band)
                 "regime_full_score":      float(DYN_N_FULL_SCORE),
+                "regime_on_filtered_universe": bool(st.session_state.cfg_regime_filtered_universe),
             }
             try:
                 _saved_path = ml.save_config(_current_cfg, str(SCRIPT_DIR))
@@ -2399,6 +2424,7 @@ with tab_desc:
         "circuit_threshold": circuit_threshold, "rel_dd_breach_threshold": rel_dd_breach_threshold,
         "hold_rank_buffer": hold_rank_buffer,
         "regime_entry_threshold": NEW_ENTRY_THRESHOLD, "regime_full_score": DYN_N_FULL_SCORE,
+        "regime_on_filtered_universe": regime_filtered_universe,
     }
     for _sec in sd.build_sections(_desc_cfg, live={"regime_score": regime_score, "dynamic_n": dynamic_n,
                                                    "allow_new": allow_new}):

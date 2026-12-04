@@ -9,6 +9,9 @@
   "eq_series_filter": true,
   "circuit_filter_enabled": false,
   "circuit_threshold": 20,
-  "rel_dd_breach_threshold": -20,
-  "hold_rank_buffer": 90
+  "rel_dd_breach_threshold": -25,
+  "hold_rank_buffer": 90,
+  "regime_entry_threshold": 0.4,
+  "regime_full_score": 0.75,
+  "regime_on_filtered_universe": true
 }

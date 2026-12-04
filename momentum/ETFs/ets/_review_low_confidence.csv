@@ -1,0 +1,23 @@
+ticker,fund_name,dhan_name,isin,sheet_label,tracked_index,index_type,family,constituent_source,eligibility,confidence,current_rank,note
+SBIETFPB,SBI Nifty Private Bank ETF,,,BANK,Nifty Private Bank,SECTOR,BANKING,NSE,ELIGIBLE,MED,3.0,no Dhan full name; matched on sheet name/ticker
+SBIBPB,SBI BSE PSU BANK ETF,,,NIFTY BANK,BSE PSU Bank,SECTOR,BANKING,BSE,PENDING_SOURCE_BSE,MED,14.0,"Name ""SBI BSE PSU BANK ETF""; BSE index, sheet label NIFTY BANK is wrong"
+SETFNIFBK,SBI Nifty Bank ETF,,,NIFTY BANK,Nifty Bank,SECTOR,BANKING,NSE,ELIGIBLE,MED,19.0,no Dhan full name; matched on sheet name/ticker
+BBNPNBETF,Baroda BNP Prba Nifty Bank ETF,Baroda BNP Paribas Nifty Bank ETF,INF251K01TL6,BHARATBOND,Nifty Bank,SECTOR,BANKING,NSE,ELIGIBLE,MED,44.0,Dhan: Baroda BNP Paribas Nifty Bank ETF (sheet label BHARATBOND is wrong)
+SETFNIF50,SBI Nifty 50 ETF,,,NIFTY 50,Nifty 50,BROAD,BROAD_LARGE,NSE,ELIGIBLE,MED,65.0,no Dhan full name; matched on sheet name/ticker
+SBIETFIT,SBI Nifty IT ETF,,,NIFTY IT TRI,Nifty IT,SECTOR,IT,NSE,ELIGIBLE,MED,93.0,no Dhan full name; matched on sheet name/ticker
+SBIETFCON,SBI Nifty Consumption ETF,,,CONSUMPTION,Nifty India Consumption,THEMATIC,CONSUMER,NSE,ELIGIBLE,MED,106.0,no Dhan full name; matched on sheet name/ticker
+ELMDIV,ELMDIV,EDELAMC - ELMDIV,INF754K01XI7,OTHER,,,,,UNRESOLVED,LOW,124.0,Unresolved: Dhan name is only EDELAMC-ELMDIV
+NIFTY500,NIFTY500,,,BROAD_MARKET,Nifty 500,BROAD,BROAD_ALL,NSE,ELIGIBLE,MED,125.0,Not in Dhan master; ticker/label suggests Nifty 500 - verify
+NIFTYJBLK,NIFTYJBLK,JioBlackRock Nifty 50 ETF,INF22M001184,OTHER,Nifty 50,BROAD,BROAD_LARGE,NSE,ELIGIBLE,MED,129.0,JioBlackRock Nifty 50 ETF
+SBINEQWETF,SBI Nifty50 Equal Weight ETF,,,NIFTY 50,Nifty50 Equal Weight,BROAD,BROAD_LARGE,NSE,ELIGIBLE,MED,130.0,no Dhan full name; matched on sheet name/ticker
+SMALLGROWW,SMALLGROWW,Groww Nifty Smallcap 250 Momentum ETF,INF666M01PG9,SMALLCAP,Nifty Smallcap250 Momentum Quality 100,STYLE,FACTOR_MOMENTUM,NSE,ELIGIBLE,MED,152.0,Dhan: Groww Nifty Smallcap 250 Momentum ETF - verify exact index
+ICICIB22,Bharat 22 ETF,ICICI Pru Bharat 22 ETF,INF109KB15Y7,SENSEX,S&P BSE Bharat 22,THEMATIC,PSU_THEME,BSE,PENDING_SOURCE_BSE,MED,158.0,
+MOMMIDCAP,MOMMIDCAP,MiraeAset BSE Midcap 150 Momentum 30,INF769K01RC0,MIDCAP,BSE Midcap 150 Momentum 50,STYLE,FACTOR_MOMENTUM,BSE,PENDING_SOURCE_BSE,MED,174.0,Dhan: MiraeAset BSE Midcap 150 Momentum 30 (index weight count unverified)
+EBBETF0430,EBBETF0430,Edelweiss Bharat Bond April 2030 ETF,INF754K01KO2,BHARATBOND,G-Sec / Bond index,NON_EQUITY,DEBT,NONE,EXCLUDED_NON_EQUITY,MED,181.0,
+SETFNN50,SBI Nifty Next 50 ETF,,,NIFTY NEXT 50,Nifty Next 50,BROAD,BROAD_LARGE,NSE,ELIGIBLE,MED,197.0,no Dhan full name; matched on sheet name/ticker
+HDFCNIMEG,HDFCNIMEG,HDFC Nifty Metal ETF,INF179KC1KT4,OTHER,Nifty Metal,SECTOR,METAL,NSE,ELIGIBLE,MED,199.0,Dhan: HDFC Nifty Metal ETF
+SBIVALETF,SBIVALETF,SBIAMC - SBIVALETF,INF200KB1AX1,NIFTY 200,,,,,UNRESOLVED,LOW,205.0,Unresolved: Dhan name is only SBIAMC-SBIVALETF
+SBIETFQLTY,SBI Nifty 200 Quality 30 ETF,,,NIFTY 200,Nifty200 Quality 30,STYLE,FACTOR_QUALITY,NSE,ELIGIBLE,MED,251.0,no Dhan full name; matched on sheet name/ticker
+MOALPHA50,MotiOs Nifty Alpha 50 ETF,Motilal Oswal Nifty Alpha 50 ETF,INF247L01FR8,NIFTY 50,Nifty Alpha 50,STYLE,FACTOR_ALPHA,NSE,ELIGIBLE,MED,260.0,
+CPSEETF,CPSE ETF,CPSE ETF,INF457M01133,CPSE ETF,Nifty CPSE,THEMATIC,PSU_THEME,NSE,ELIGIBLE,MED,265.0,
+MASPTOP50,MASPTOP50,Mirae Asset S&P 500 Top 50 ETF,INF769K01HP3,OTHER,International index,INTERNATIONAL,INTL,NONE,EXCLUDED_INTERNATIONAL,MED,,S&P 500 Top 50 - not Indian

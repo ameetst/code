@@ -1,0 +1,574 @@
+diff --git a/Sharpe.py b/Sharpe.py
+index 6773b91..c0d5447 100644
+--- a/Sharpe.py
++++ b/Sharpe.py
+@@ -163,6 +163,9 @@ HOLD_RANK_BUFFER      = int(_saved_cfg["hold_rank_buffer"])   # exit rank thresh
+ #   NEW_ENTRY_THRESHOLD — lower limit: regime score below this — no new buys
+ #   DYN_N_FULL_SCORE    — upper limit: score at which the target N reaches MAX_N
+ NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE = ml.regime_band(_saved_cfg)
++# Regime score universe (Configuration tab): False = whole universe, True = only stocks that pass
++# MDTV + min CMP + min market cap. Ranking, entries and exits are unaffected either way.
++REGIME_FILTERED_UNIVERSE = bool(_saved_cfg.get("regime_on_filtered_universe", False))
+ SIGNAL_WEIGHTS      = {      # must sum to 1.0
+     "ema50_breadth":     0.35,   # % stocks > own EMA50
+     "ema_trend_breadth": 0.25,   # % stocks with EMA50 > EMA200
+@@ -514,6 +517,7 @@ result, regime_score, regime_detail = ml.compute_universe_rankings(
+     max_n=MAX_N,
+     new_entry_threshold=NEW_ENTRY_THRESHOLD,
+     dyn_n_full_score=DYN_N_FULL_SCORE,
++    regime_filtered_universe=REGIME_FILTERED_UNIVERSE,
+ )
+ dynamic_n  = regime_detail["dynamic_n"]
+ allow_new  = regime_detail["allow_new"]
+@@ -548,6 +552,10 @@ print(f"  Regime Score  : {regime_score:.2f}  "
+       f"Mom={regime_detail['momentum_score']:.2f})")
+ print(f"  Dynamic N     : {dynamic_n}  "
+       f"({'NEW BUYS ALLOWED' if allow_new else 'NO NEW BUYS  (score < ' + str(NEW_ENTRY_THRESHOLD) + ')'}  )")
++print(f"  Regime basis  : {regime_detail['regime_universe']} ({regime_detail['regime_universe_n']} stocks)  |  "
++      f"whole {regime_detail['whole_score']:.2f} / N={regime_detail['whole_dynamic_n']}  vs  "
++      f"filtered {regime_detail['filtered_score']:.2f} / N={regime_detail['filtered_dynamic_n']} "
++      f"({regime_detail['filtered_universe_n']} stocks)")
+ 
+ # -- EXIT EVALUATION -----------------------------------------------------------
+ #
+diff --git a/momentum_lib.py b/momentum_lib.py
+index db2351e..f488938 100644
+--- a/momentum_lib.py
++++ b/momentum_lib.py
+@@ -81,6 +81,9 @@ CONFIG_FILENAME = "dashboard_config.json"
+ # dashboard_config.json; these are the defaults and the fallback for a missing/invalid value.
+ DEFAULT_NEW_ENTRY_THRESHOLD = 0.40   # LOWER limit: regime score below this -> no new buys
+ DEFAULT_DYN_N_FULL_SCORE    = 0.75   # UPPER limit: score at which dynamic_n saturates at max_n
++# Smallest filtered population the regime score will be computed on when regime_on_filtered_universe
++# is set; below this the whole universe is used instead (a handful of stocks makes breadth meaningless).
++MIN_REGIME_UNIVERSE         = 50
+ 
+ CONFIG_DEFAULTS = {
+     "file":                    "N750_updated.xlsx",
+@@ -97,6 +100,9 @@ CONFIG_DEFAULTS = {
+     "hold_rank_buffer":        50,    # exit rank threshold (rank > this, after the hold lock)
+     "regime_entry_threshold":  DEFAULT_NEW_ENTRY_THRESHOLD,  # regime score below this -> no new buys
+     "regime_full_score":       DEFAULT_DYN_N_FULL_SCORE,     # regime score at which target N reaches max_n
++    # False: regime score measures the whole universe. True: it measures only the stocks that pass
++    # the MDTV, min-CMP and min-market-cap filters (ranking / entries / exits are unaffected).
++    "regime_on_filtered_universe": False,
+ }
+ # Max Position Weight (%) / Max Position Size (INR) are derived from
+ # capital / max_n (see Sharpe.py, sharpe_dashboard.py) — not stored here,
+@@ -1406,13 +1412,16 @@ def compute_regime_score(
+     """
+     Compute a continuous Regime Strength Score (0.0 to 1.0) from 4 signals.
+ 
+-    Regime score deliberately measures the WHOLE universe, not just the
++    Regime score by default measures the WHOLE universe, not just the
+     MDTV/EQ/circuit-tradable subset — it answers "how healthy is the market",
+     a different question from "what can I actually buy" (that's what the
+     ranking eligibility gate in compute_universe_rankings is for; it is
+     untouched by this function and still governs RANK/entries/exits).
+-    Coupling regime score to tradability gates was tried and reverted — it
++    Coupling regime score to the MDTV/EQ/circuit gates was tried and reverted — it
+     only introduced inconsistencies between signals with no real benefit.
++    The opt-in config `regime_on_filtered_universe` instead hands this function the
++    MDTV + min-CMP + min-market-cap subset (see compute_universe_rankings); this
++    function is agnostic to which population it is given.
+ 
+       Signal 1: EMA50 breadth     — % of whole universe trading above their own EMA50
+       Signal 2: EMA trend breadth — % of whole universe with their EMA50 > their EMA200
+@@ -1531,6 +1540,7 @@ def compute_universe_rankings(
+     max_n: int = None,
+     new_entry_threshold: float = None,
+     dyn_n_full_score: float = None,
++    regime_filtered_universe: bool = False,
+ ) -> tuple:
+     """
+     Single source-of-truth ranking pipeline shared by Sharpe.py and
+@@ -1548,7 +1558,10 @@ def compute_universe_rankings(
+          STOCKDB.csv
+       7. Apply Circuit Hit Frequency filter — band % also from STOCKDB.csv
+       8. Master eligibility gate → rank eligible stocks by COMPOSITE
+-      9. Compute Dynamic Market Regime Score & dynamic N
++      9. Compute Dynamic Market Regime Score & dynamic N — over the whole universe, or
++         (regime_filtered_universe=True) only over stocks passing MDTV + min CMP +
++         min market cap. Both variants are always computed and reported in
++         regime_detail (whole_* / filtered_* keys); the flag only picks which one is used.
+ 
+     Returns
+     -------
+@@ -1679,13 +1692,17 @@ def compute_universe_rankings(
+     result = result.join(ret_df).join(resmom_df).join(rs_z)
+     result["BETA"] = beta_series
+ 
+-    # 6. Dynamic Regime Score — measures the WHOLE universe (Signals 1-4 all
++    # 6. Dynamic Regime Score — by default measures the WHOLE universe (Signals 1-4 all
+     # exclude the MDTV/EQ/circuit tradability gates), decoupled from the
+     # `eligible`/RANK gate above, which still governs actual entries/exits.
++    #
++    # With regime_filtered_universe=True the four signals are instead measured only on the
++    # stocks that pass MDTV, min CMP and min market cap (the three checks that exclude
++    # illiquid / penny / micro-cap names). COMPOSITE stays the whole-universe Z-score (not
++    # re-standardised) and RANK / entries / exits are untouched. Both variants are always
++    # computed so the dashboards can show what the other setting would give.
+     pct52h_mask = result["PCT_FROM_52H"] >= -25
+-    regime_score, regime_detail = compute_regime_score(
+-        nifty_series, pct52h_mask, result["COMPOSITE"],
+-        prices_df=prices_df,
++    _regime_kw = dict(
+         signal_weights=signal_weights,
+         min_n=min_n,
+         max_n=max_n,
+@@ -1693,6 +1710,45 @@ def compute_universe_rankings(
+         dyn_n_full_score=dyn_n_full_score,
+     )
+ 
++    def _regime(ix=None):
++        """Regime score over the whole universe (ix=None) or only the tickers in ix."""
++        if ix is None:
++            return compute_regime_score(
++                nifty_series, pct52h_mask, result["COMPOSITE"], prices_df=prices_df, **_regime_kw)
++        return compute_regime_score(
++            nifty_series, pct52h_mask.loc[ix], result.loc[ix, "COMPOSITE"],
++            prices_df=prices_df.loc[ix], **_regime_kw)
++
++    whole_score, whole_detail = _regime()
++    # Disabled filters (min_cmp / min_market_cap = 0, no VOLUME sheet) pass everything, so the
++    # filtered population then equals the whole universe.
++    keep = (adtv_ok & result["CMP_ELIGIBLE"].astype(bool) & result["MCAP_ELIGIBLE"].astype(bool))
++    f_ix = keep[keep].index
++    f_too_small = len(f_ix) < MIN_REGIME_UNIVERSE
++    if f_too_small:
++        filt_score, filt_detail = whole_score, whole_detail
++    else:
++        filt_score, filt_detail = _regime(f_ix)
++
++    use_filtered = bool(regime_filtered_universe) and not f_too_small
++    regime_score, regime_detail = ((filt_score, filt_detail) if use_filtered
++                                   else (whole_score, whole_detail))
++    regime_detail = dict(regime_detail)
++    regime_detail.update({
++        "regime_universe":   ("filtered" if use_filtered else
++                               "whole (filtered universe too small)" if regime_filtered_universe
++                               else "whole"),
++        "regime_universe_n": int(len(f_ix)) if use_filtered else int(len(pct52h_mask)),
++        "whole_score":        round(float(whole_score), 4),
++        "whole_dynamic_n":    whole_detail["dynamic_n"],
++        "whole_allow_new":    bool(whole_detail["allow_new"]),
++        "whole_universe_n":   int(len(pct52h_mask)),
++        "filtered_score":     round(float(filt_score), 4),
++        "filtered_dynamic_n": filt_detail["dynamic_n"],
++        "filtered_allow_new": bool(filt_detail["allow_new"]),
++        "filtered_universe_n": int(len(f_ix)),
++    })
++
+     return result, regime_score, regime_detail
+ 
+ 
+diff --git a/sharpe_dashboard.py b/sharpe_dashboard.py
+index 2f9f250..75d9fe7 100644
+--- a/sharpe_dashboard.py
++++ b/sharpe_dashboard.py
+@@ -358,6 +358,8 @@ def append_regime_history(universe_name, score, detail):
+         "Momentum":  round(detail.get("momentum_score", 0.0), 4),
+         "Dynamic N": detail.get("dynamic_n", 0),
+     }
++    if detail.get("regime_universe", "whole") == "filtered":
++        entry["Regime Universe"] = "filtered"   # absent = whole universe (the original definition)
+ 
+     # Update today's entry if it exists, otherwise append
+     for i, h in enumerate(history):
+@@ -586,6 +588,8 @@ if "cfg_regime_entry_threshold" not in st.session_state:
+     st.session_state.cfg_regime_entry_threshold = _saved_cfg["regime_entry_threshold"]
+ if "cfg_regime_full_score" not in st.session_state:
+     st.session_state.cfg_regime_full_score = _saved_cfg["regime_full_score"]
++if "cfg_regime_filtered_universe" not in st.session_state:
++    st.session_state.cfg_regime_filtered_universe = bool(_saved_cfg.get("regime_on_filtered_universe", False))
+ 
+ # Derive runtime values from session state
+ selected_file = st.session_state.cfg_file
+@@ -623,6 +627,7 @@ _regime_band_in = (float(st.session_state.cfg_regime_entry_threshold),
+ NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE = ml.regime_band({
+     "regime_entry_threshold": _regime_band_in[0], "regime_full_score": _regime_band_in[1]})
+ _regime_band_ok = (NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE) == _regime_band_in
++regime_filtered_universe = bool(st.session_state.cfg_regime_filtered_universe)
+ 
+ # ── CONFIG ────────────────────────────────────────────────────────────────────
+ RFR_ANNUAL   = 0.07
+@@ -637,6 +642,8 @@ params = {
+         "Top N":            f"Dynamic ({MIN_N}–{MAX_N})",
+         "Entry Gate":       f"Regime score >= {NEW_ENTRY_THRESHOLD:g}",
+         "Full-Size Score":  f"Target N reaches Max Positions at regime score {DYN_N_FULL_SCORE:g}",
++        "Regime Universe": ("Liquidity-filtered (MDTV + min CMP + min market cap)"
++                            if regime_filtered_universe else "Whole universe"),
+         "Hold Lock":        "28 days",
+         "52H Filter":       ">= -25%",
+         "Rel 52H DD Exit":  f"< {rel_dd_breach_threshold:.0f}% (respects hold lock)",
+@@ -663,7 +670,7 @@ def load_volume_data(filepath):
+ def compute_all(_prices_df, _nifty_series, _stock_tickers, _volume_df,
+                 _min_turnover_cr, _min_cmp, _min_market_cap, _eq_series_filter, _circuit_filter_enabled,
+                 _circuit_threshold, _stockdb_csv, signal_weights, min_n, max_n,
+-                new_entry_threshold, dyn_n_full_score):
++                new_entry_threshold, dyn_n_full_score, regime_filtered_universe=False):
+     return ml.compute_universe_rankings(
+         _prices_df, _nifty_series, _stock_tickers,
+         volume_df=_volume_df,
+@@ -682,6 +689,7 @@ def compute_all(_prices_df, _nifty_series, _stock_tickers, _volume_df,
+         max_n=max_n,
+         new_entry_threshold=new_entry_threshold,
+         dyn_n_full_score=dyn_n_full_score,
++        regime_filtered_universe=regime_filtered_universe,
+     )
+ 
+ def load_ledger(path):
+@@ -726,7 +734,8 @@ try:
+         prices_df, nifty_series, stock_tickers, volume_df, min_turnover_cr, min_cmp, min_market_cap,
+         eq_series_filter, circuit_filter_enabled, circuit_threshold,
+         str(band_csv),
+-        SIGNAL_WEIGHTS, MIN_N, MAX_N, NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE)
++        SIGNAL_WEIGHTS, MIN_N, MAX_N, NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE,
++        regime_filtered_universe)
+ except Exception as e:
+     st.error(f"Error computing rankings: {e}"); st.stop()
+ 
+@@ -2213,6 +2222,21 @@ with tab_config:
+                    f"{'new buys allowed' if allow_new else 'no new buys'}). "
+                    f"Shared with Sharpe.py once saved.")
+ 
++    st.toggle("Compute regime score on the liquidity-filtered universe",
++              key="cfg_regime_filtered_universe",
++              help="Off (default): the four regime signals measure the whole universe. On: they measure "
++                   "only stocks that pass the MDTV, Min CMP and Min Market Cap filters above (disabled "
++                   "filters pass everything). Ranking, entries and exits are unchanged either way.")
++    if "filtered_universe_n" in regime_detail:
++        st.caption(
++            f"ℹ️ Whole universe ({regime_detail['whole_universe_n']} stocks): "
++            f"score {regime_detail['whole_score']:.2f} → {regime_detail['whole_dynamic_n']} holdings, "
++            f"{'new buys allowed' if regime_detail['whole_allow_new'] else 'no new buys'}  |  "
++            f"Filtered ({regime_detail['filtered_universe_n']} stocks): "
++            f"score {regime_detail['filtered_score']:.2f} → {regime_detail['filtered_dynamic_n']} holdings, "
++            f"{'new buys allowed' if regime_detail['filtered_allow_new'] else 'no new buys'}. "
++            f"In use: **{regime_detail['regime_universe']}**.")
++
+     st.divider()
+     st.markdown("#### 📋 Strategy Parameters (Read-only)")
+ 
+@@ -2242,6 +2266,7 @@ with tab_config:
+                 "hold_rank_buffer":       int(st.session_state.cfg_hold_rank_buffer),
+                 "regime_entry_threshold": float(NEW_ENTRY_THRESHOLD),   # validated band (see ml.regime_band)
+                 "regime_full_score":      float(DYN_N_FULL_SCORE),
++                "regime_on_filtered_universe": bool(st.session_state.cfg_regime_filtered_universe),
+             }
+             try:
+                 _saved_path = ml.save_config(_current_cfg, str(SCRIPT_DIR))
+diff --git a/sharpe_dashboard_dhan.py b/sharpe_dashboard_dhan.py
+index 528a506..bbe0659 100644
+--- a/sharpe_dashboard_dhan.py
++++ b/sharpe_dashboard_dhan.py
+@@ -402,6 +402,8 @@ def append_regime_history(universe_name, score, detail):
+         "Momentum":  round(detail.get("momentum_score", 0.0), 4),
+         "Dynamic N": detail.get("dynamic_n", 0),
+     }
++    if detail.get("regime_universe", "whole") == "filtered":
++        entry["Regime Universe"] = "filtered"   # absent = whole universe (the original definition)
+ 
+     # Update today's entry if it exists, otherwise append
+     for i, h in enumerate(history):
+@@ -630,6 +632,8 @@ if "cfg_regime_entry_threshold" not in st.session_state:
+     st.session_state.cfg_regime_entry_threshold = _saved_cfg["regime_entry_threshold"]
+ if "cfg_regime_full_score" not in st.session_state:
+     st.session_state.cfg_regime_full_score = _saved_cfg["regime_full_score"]
++if "cfg_regime_filtered_universe" not in st.session_state:
++    st.session_state.cfg_regime_filtered_universe = bool(_saved_cfg.get("regime_on_filtered_universe", False))
+ 
+ # Derive runtime values from session state
+ selected_file = st.session_state.cfg_file
+@@ -667,6 +671,7 @@ _regime_band_in = (float(st.session_state.cfg_regime_entry_threshold),
+ NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE = ml.regime_band({
+     "regime_entry_threshold": _regime_band_in[0], "regime_full_score": _regime_band_in[1]})
+ _regime_band_ok = (NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE) == _regime_band_in
++regime_filtered_universe = bool(st.session_state.cfg_regime_filtered_universe)
+ 
+ # ── CONFIG ────────────────────────────────────────────────────────────────────
+ RFR_ANNUAL   = 0.07
+@@ -681,6 +686,8 @@ params = {
+         "Top N":            f"Dynamic ({MIN_N}–{MAX_N})",
+         "Entry Gate":       f"Regime score >= {NEW_ENTRY_THRESHOLD:g}",
+         "Full-Size Score":  f"Target N reaches Max Positions at regime score {DYN_N_FULL_SCORE:g}",
++        "Regime Universe": ("Liquidity-filtered (MDTV + min CMP + min market cap)"
++                            if regime_filtered_universe else "Whole universe"),
+         "Hold Lock":        "28 days",
+         "52H Filter":       ">= -25%",
+         "Rel 52H DD Exit":  f"< {rel_dd_breach_threshold:.0f}% (respects hold lock)",
+@@ -707,7 +714,7 @@ def load_volume_data(filepath):
+ def compute_all(_prices_df, _nifty_series, _stock_tickers, _volume_df,
+                 _min_turnover_cr, _min_cmp, _min_market_cap, _eq_series_filter, _circuit_filter_enabled,
+                 _circuit_threshold, _stockdb_csv, signal_weights, min_n, max_n,
+-                new_entry_threshold, dyn_n_full_score):
++                new_entry_threshold, dyn_n_full_score, regime_filtered_universe=False):
+     return ml.compute_universe_rankings(
+         _prices_df, _nifty_series, _stock_tickers,
+         volume_df=_volume_df,
+@@ -726,6 +733,7 @@ def compute_all(_prices_df, _nifty_series, _stock_tickers, _volume_df,
+         max_n=max_n,
+         new_entry_threshold=new_entry_threshold,
+         dyn_n_full_score=dyn_n_full_score,
++        regime_filtered_universe=regime_filtered_universe,
+     )
+ 
+ def load_ledger(path):
+@@ -776,7 +784,8 @@ try:
+         prices_df, nifty_series, stock_tickers, volume_df, min_turnover_cr, min_cmp, min_market_cap,
+         eq_series_filter, circuit_filter_enabled, circuit_threshold,
+         str(band_csv),
+-        SIGNAL_WEIGHTS, MIN_N, MAX_N, NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE)
++        SIGNAL_WEIGHTS, MIN_N, MAX_N, NEW_ENTRY_THRESHOLD, DYN_N_FULL_SCORE,
++        regime_filtered_universe)
+ except Exception as e:
+     st.error(f"Error computing rankings: {e}"); st.stop()
+ 
+@@ -2269,6 +2278,21 @@ with tab_config:
+                    f"{'new buys allowed' if allow_new else 'no new buys'}). "
+                    f"Shared with Sharpe.py once saved.")
+ 
++    st.toggle("Compute regime score on the liquidity-filtered universe",
++              key="cfg_regime_filtered_universe",
++              help="Off (default): the four regime signals measure the whole universe. On: they measure "
++                   "only stocks that pass the MDTV, Min CMP and Min Market Cap filters above (disabled "
++                   "filters pass everything). Ranking, entries and exits are unchanged either way.")
++    if "filtered_universe_n" in regime_detail:
++        st.caption(
++            f"ℹ️ Whole universe ({regime_detail['whole_universe_n']} stocks): "
++            f"score {regime_detail['whole_score']:.2f} → {regime_detail['whole_dynamic_n']} holdings, "
++            f"{'new buys allowed' if regime_detail['whole_allow_new'] else 'no new buys'}  |  "
++            f"Filtered ({regime_detail['filtered_universe_n']} stocks): "
++            f"score {regime_detail['filtered_score']:.2f} → {regime_detail['filtered_dynamic_n']} holdings, "
++            f"{'new buys allowed' if regime_detail['filtered_allow_new'] else 'no new buys'}. "
++            f"In use: **{regime_detail['regime_universe']}**.")
++
+     st.divider()
+     st.markdown("#### Strategy Parameters (Read-only)")
+ 
+@@ -2298,6 +2322,7 @@ with tab_config:
+                 "hold_rank_buffer":       int(st.session_state.cfg_hold_rank_buffer),
+                 "regime_entry_threshold": float(NEW_ENTRY_THRESHOLD),   # validated band (see ml.regime_band)
+                 "regime_full_score":      float(DYN_N_FULL_SCORE),
++                "regime_on_filtered_universe": bool(st.session_state.cfg_regime_filtered_universe),
+             }
+             try:
+                 _saved_path = ml.save_config(_current_cfg, str(SCRIPT_DIR))
+diff --git a/webapp/blueprints/configuration.py b/webapp/blueprints/configuration.py
+index 8170f09..86aa531 100644
+--- a/webapp/blueprints/configuration.py
++++ b/webapp/blueprints/configuration.py
+@@ -38,6 +38,7 @@ def _build_context(cfg: dict = None, *, error=None, success=None) -> dict:
+     return {
+         "cfg": cfg, "files": files, "universe": universe,
+         "adtv": adtv, "cmp_pass": cmp_pass, "mcap_pass": mcap_pass, "circuit_exceed": circuit_exceed,
++        "regime_cmp": bundle.regime_detail if bundle else None,
+         "params": configuration.strategy_params(cfg, universe),
+         "last_saved": last_saved,
+         "error": error, "success": success,
+@@ -116,6 +117,8 @@ def save():
+         new_cfg["regime_entry_threshold"], new_cfg["regime_full_score"] = (
+             new_cfg["regime_full_score"], new_cfg["regime_entry_threshold"])
+ 
++    new_cfg["regime_on_filtered_universe"] = form.get("regime_on_filtered_universe") == "on"
++
+     configuration.save(new_cfg)
+     ctx = _build_context(new_cfg, success="Configuration saved.")
+     return render_template("_configuration_content.html", **ctx)
+diff --git a/webapp/core/configuration.py b/webapp/core/configuration.py
+index aecfd40..303a184 100644
+--- a/webapp/core/configuration.py
++++ b/webapp/core/configuration.py
+@@ -135,6 +135,8 @@ def strategy_params(cfg: dict, universe: str) -> dict:
+         "Top N": f"Dynamic ({cfg['min_n']}–{cfg['max_n']})",
+         "Entry Gate": f"Regime score >= {entry_gate:g}",
+         "Full-Size Score": f"Target N reaches Max Positions at regime score {full_score:g}",
++        "Regime Universe": ("Liquidity-filtered (MDTV + min CMP + min market cap)"
++                            if cfg.get("regime_on_filtered_universe") else "Whole universe"),
+         "Hold Lock": "28 days",
+         "52H Filter": ">= -25%",
+         "Rel 52H DD Exit": f"< {float(cfg['rel_dd_breach_threshold']):.0f}% (respects hold lock)",
+diff --git a/webapp/core/rankings.py b/webapp/core/rankings.py
+index 9988b5c..375f0bc 100644
+--- a/webapp/core/rankings.py
++++ b/webapp/core/rankings.py
+@@ -100,6 +100,7 @@ def get_bundle(cfg: dict) -> Bundle:
+         cfg["min_turnover"], cfg["min_cmp"], cfg["min_market_cap"], cfg["eq_series_filter"],
+         cfg["circuit_filter_enabled"], cfg["circuit_threshold"], cfg["min_n"], cfg["max_n"],
+         *ml.regime_band(cfg),   # entry gate + full-size score: part of the cache key
++        bool(cfg.get("regime_on_filtered_universe", False)),   # regime score universe: part of the cache key
+     )
+     with _cache_lock:  # also stops two first-requests from both paying the 11s compute
+         if key in _cache:
+@@ -129,6 +130,7 @@ def get_bundle(cfg: dict) -> Bundle:
+             max_n=int(cfg["max_n"]),
+             new_entry_threshold=ml.regime_band(cfg)[0],
+             dyn_n_full_score=ml.regime_band(cfg)[1],
++            regime_filtered_universe=bool(cfg.get("regime_on_filtered_universe", False)),
+         )
+         bundle = Bundle(
+             prices_df=prices_df,
+diff --git a/webapp/core/regime.py b/webapp/core/regime.py
+index 99aeaa9..31880e5 100644
+--- a/webapp/core/regime.py
++++ b/webapp/core/regime.py
+@@ -87,6 +87,8 @@ def record_today(universe: str, score: float, detail: dict, today: datetime.date
+         "Momentum":  round(detail.get("momentum_score", 0.0), 4),
+         "Dynamic N": detail.get("dynamic_n", 0),
+     }
++    if detail.get("regime_universe", "whole") == "filtered":
++        entry["Regime Universe"] = "filtered"   # absent = whole universe (the original definition)
+     for i, h in enumerate(history):
+         if h.get("date") == today_str:
+             if h == entry:
+diff --git a/webapp/templates/_configuration_content.html b/webapp/templates/_configuration_content.html
+index ded9f3a..5201caa 100644
+--- a/webapp/templates/_configuration_content.html
++++ b/webapp/templates/_configuration_content.html
+@@ -138,6 +138,25 @@
+     </label>
+   </div>
+ 
++  <div class="form-row">
++    <label class="checkbox-label">
++      <input type="checkbox" name="regime_on_filtered_universe" {{ "checked" if cfg.regime_on_filtered_universe }}>
++      Compute the regime score on the liquidity-filtered universe
++    </label>
++  </div>
++  <p class="caption">Off (default): the four regime signals measure the whole universe. On: they measure only
++     the stocks that pass the MDTV, Min CMP and Min Market Cap filters above (a disabled filter passes
++     everything). Ranking, entries and exits are unchanged either way. Takes effect after Save.</p>
++  {% if regime_cmp and regime_cmp.get("filtered_universe_n") is not none %}
++    <p class="caption">ℹ️ Whole universe ({{ regime_cmp.whole_universe_n }} stocks):
++       score {{ '%.2f'|format(regime_cmp.whole_score) }} → {{ regime_cmp.whole_dynamic_n }} holdings,
++       {{ 'new buys allowed' if regime_cmp.whole_allow_new else 'no new buys' }}
++       &nbsp;|&nbsp; Filtered ({{ regime_cmp.filtered_universe_n }} stocks):
++       score {{ '%.2f'|format(regime_cmp.filtered_score) }} → {{ regime_cmp.filtered_dynamic_n }} holdings,
++       {{ 'new buys allowed' if regime_cmp.filtered_allow_new else 'no new buys' }}.
++       In use: <strong>{{ regime_cmp.regime_universe }}</strong>.</p>
++  {% endif %}
++
+   <div class="save-row">
+     <button type="submit" class="btn-primary">Save Configuration</button>
+     <button type="button" class="btn-primary" hx-post="{{ url_for('configuration.refresh_rankings') }}"
+diff --git a/webapp/tests/test_regime_filtered_universe.py b/webapp/tests/test_regime_filtered_universe.py
+new file mode 100644
+index 0000000..5b86da7
+--- /dev/null
++++ b/webapp/tests/test_regime_filtered_universe.py
+@@ -0,0 +1,115 @@
++"""
++regime_on_filtered_universe: the regime score can be computed on only the stocks that pass
++MDTV + min CMP + min market cap, instead of the whole universe. Default is OFF.
++
++These tests use a small synthetic universe (no live data files, no config writes): 250 healthy
++stocks priced above the CMP floor and 50 low-priced stocks in a steady downtrend, so the filtered
++score is measurably higher than the whole-universe score.
++"""
++import datetime
++import json
++
++import numpy as np
++import pandas as pd
++import pytest
++
++import momentum_lib as ml
++from webapp.core import regime
++
++N_GOOD, N_PENNY, N_DAYS = 250, 50, 320
++WINDOWS = {"12M": 252, "9M": 189, "6M": 126, "3M": 63}
++
++
++@pytest.fixture(scope="module")
++def universe():
++    rng = np.random.default_rng(7)
++    dates = pd.bdate_range("2025-06-02", periods=N_DAYS)
++    rows, names = [], []
++    for i in range(N_GOOD):
++        r = rng.normal(0.0006, 0.012, N_DAYS)
++        rows.append(150 * np.exp(np.cumsum(r))); names.append(f"GOOD{i}")
++    for i in range(N_PENNY):
++        r = rng.normal(-0.003, 0.006, N_DAYS)
++        rows.append(20 * np.exp(np.cumsum(r))); names.append(f"PENNY{i}")
++    nifty = 20000 * np.exp(np.cumsum(rng.normal(0.0004, 0.008, N_DAYS)))
++    prices = pd.DataFrame(rows + [nifty], index=names + ["NIFTY500"], columns=dates)
++    return prices, prices.loc["NIFTY500"].copy(), names
++
++
++def _run(universe, *, flag, min_cmp=50.0):
++    prices, nifty, tickers = universe
++    return ml.compute_universe_rankings(
++        prices, nifty, tickers, volume_df=None, min_cmp=min_cmp, min_market_cap=0.0,
++        eq_series_filter=False, circuit_filter_enabled=False,
++        stockdb_csv_path="does_not_exist.csv", windows=WINDOWS, min_n=5, max_n=30,
++        new_entry_threshold=0.40, dyn_n_full_score=0.75, regime_filtered_universe=flag)
++
++
++def test_default_is_off_and_round_trips_through_save_config(tmp_path):
++    assert ml.CONFIG_DEFAULTS["regime_on_filtered_universe"] is False
++    ml.save_config({**ml.CONFIG_DEFAULTS, "regime_on_filtered_universe": True}, str(tmp_path))
++    assert ml.load_config(str(tmp_path))["regime_on_filtered_universe"] is True
++
++
++def test_old_config_file_without_the_key_loads_as_off(tmp_path):
++    (tmp_path / ml.CONFIG_FILENAME).write_text(json.dumps({"min_n": 5, "max_n": 30}))
++    assert ml.load_config(str(tmp_path))["regime_on_filtered_universe"] is False
++
++
++def test_flag_off_uses_whole_universe(universe):
++    _, score, detail = _run(universe, flag=False)
++    assert detail["regime_universe"] == "whole"
++    assert detail["regime_universe_n"] == N_GOOD + N_PENNY
++    assert score == pytest.approx(detail["whole_score"], abs=1e-4)
++
++
++def test_flag_on_uses_only_stocks_passing_the_filters(universe):
++    _, score, detail = _run(universe, flag=True)
++    assert detail["regime_universe"] == "filtered"
++    assert detail["regime_universe_n"] == N_GOOD          # the 50 sub-Rs50 stocks are out
++    assert score == pytest.approx(detail["filtered_score"], abs=1e-4)
++    assert detail["filtered_score"] > detail["whole_score"]   # downtrending pennies dragged the whole score down
++    assert detail["filtered_dynamic_n"] >= detail["whole_dynamic_n"]
++
++
++def test_both_variants_are_reported_whichever_flag_is_set(universe):
++    keys = ("whole_score", "whole_dynamic_n", "whole_allow_new", "filtered_score",
++            "filtered_dynamic_n", "filtered_allow_new", "filtered_universe_n")
++    d_off = _run(universe, flag=False)[2]
++    d_on = _run(universe, flag=True)[2]
++    for k in keys:
++        assert d_off[k] == d_on[k]
++
++
++def test_ranking_is_unaffected_by_the_flag(universe):
++    r_off = _run(universe, flag=False)[0]
++    r_on = _run(universe, flag=True)[0]
++    pd.testing.assert_series_equal(r_off["RANK"], r_on["RANK"])
++    pd.testing.assert_series_equal(r_off["COMPOSITE"], r_on["COMPOSITE"])
++
++
++def test_with_no_filters_the_flag_changes_almost_nothing(universe):
++    """min_cmp=0 -> every stock passes, so the filtered population is the whole universe. The only
++    residual difference is the NIFTY500 row, which the whole-universe EMA breadth includes."""
++    _, s_off, d_off = _run(universe, flag=False, min_cmp=0.0)
++    _, s_on, d_on = _run(universe, flag=True, min_cmp=0.0)
++    assert d_on["filtered_universe_n"] == N_GOOD + N_PENNY
++    assert abs(s_on - s_off) < 0.01
++
++
++def test_too_small_a_filtered_universe_falls_back_to_whole(universe):
++    _, score, detail = _run(universe, flag=True, min_cmp=1e9)   # nothing passes
++    assert detail["filtered_universe_n"] == 0
++    assert detail["regime_universe"] == "whole (filtered universe too small)"
++    assert score == pytest.approx(detail["whole_score"], abs=1e-4)
++
++
++def test_history_entry_is_tagged_only_when_the_filtered_universe_was_used(tmp_path, monkeypatch):
++    monkeypatch.setattr(regime, "DATA_DIR", tmp_path)
++    base = {"breadth_score": 0.5, "momentum_score": 0.4, "dynamic_n": 16}
++    day = datetime.date(2026, 12, 1)
++    regime.record_today("U", 0.41, {**base, "regime_universe": "whole"}, today=day)
++    regime.record_today("U", 0.48, {**base, "regime_universe": "filtered"}, today=day + datetime.timedelta(days=1))
++    hist = json.loads((tmp_path / "U_regime_history.json").read_text())
++    assert "Regime Universe" not in hist[0]                  # flag off: entry byte-identical to before
++    assert hist[1]["Regime Universe"] == "filtered"
