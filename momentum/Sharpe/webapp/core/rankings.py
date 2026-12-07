@@ -220,12 +220,13 @@ FULL_COLUMN_LABELS = {
     "RANK": "Rank", "SERIES": "Series", "COMPOSITE": "Composite", "SHARPE_3": "Sharpe 12/6/3M",
     "RES_MOM": "Res Mom", "CLENOW_SCORE": "Clenow Score",
     "PCT_FROM_52H": "% From 52H", "PCT_FROM_ATH": "% From ATH", "REL_52H_DD": "Rel 52H DD", "BETA": "Beta",
+    "RET_2Y": "2Y Ret",
 }
 SORT_OPTIONS = ["RANK", "COMPOSITE", "RES_MOM", "PCT_FROM_52H", "REL_52H_DD"]
 ELIGIBILITY_OPTIONS = ["All", "Eligible only", "Disqualified only"]
-_ONE_DECIMAL_COLS = {"PCT_FROM_52H", "PCT_FROM_ATH", "REL_52H_DD", "CLENOW_SCORE"}
+_ONE_DECIMAL_COLS = {"PCT_FROM_52H", "PCT_FROM_ATH", "REL_52H_DD", "CLENOW_SCORE", "RET_2Y"}
 # Columns that come from the rankings workbook's CALCS sheet, not from the ranking result.
-_WORKBOOK_COLS = {"CLENOW_SCORE", "PCT_FROM_ATH"}
+_WORKBOOK_COLS = {"CLENOW_SCORE", "PCT_FROM_ATH", "RET_2Y"}
 _TWO_DECIMAL_COLS = {"BETA"}
 
 
@@ -248,21 +249,32 @@ def load_ath_for_universe(universe: str):
     return ml.load_ath_from_workbook(DATA_DIR / f"{universe}_rankings.xlsx")
 
 
-def full_display_columns(bundle: Bundle, clenow=None, ath=None) -> list[str]:
+def load_ret2y(cfg: dict):
+    """(DataFrame | None, workbook-generated datetime | None): RET_2Y / RET_2Y_NOTE from this universe's
+    Sharpe.py rankings workbook (CALCS sheet), as of that run. Same rules as load_clenow."""
+    universe = config_store.universe_name(config_store.resolve_file(cfg))
+    return ml.load_ret2y_from_workbook(DATA_DIR / f"{universe}_rankings.xlsx")
+
+
+def full_display_columns(bundle: Bundle, clenow=None, ath=None, ret2y=None) -> list[str]:
     cols = [c for c in FULL_DISPLAY_COLUMNS if c in bundle.result.columns]
     if clenow is not None and "RES_MOM" in cols:
         cols.insert(cols.index("RES_MOM") + 1, "CLENOW_SCORE")   # right after Res Mom
     if ath is not None and "PCT_FROM_52H" in cols:
         cols.insert(cols.index("PCT_FROM_52H") + 1, "PCT_FROM_ATH")   # right after % From 52H
+    if ret2y is not None:
+        cols.append("RET_2Y")   # after Beta (the last base column), before the Blocked column the template adds
     return cols
 
 
-def sort_options(clenow=None, ath=None) -> list[str]:
+def sort_options(clenow=None, ath=None, ret2y=None) -> list[str]:
     opts = list(SORT_OPTIONS)
     if clenow is not None:
         opts.insert(opts.index("RES_MOM") + 1, "CLENOW_SCORE")
     if ath is not None:
         opts.insert(opts.index("PCT_FROM_52H") + 1, "PCT_FROM_ATH")
+    if ret2y is not None:
+        opts.append("RET_2Y")
     return opts
 
 
@@ -281,13 +293,21 @@ def ath_tooltip(ath, ticker) -> str:
     return f"ATH Rs {price:,.2f} on {fmt_date(when)}"
 
 
+def ret2y_note(ret2y, ticker) -> str:
+    """The possible-split/bonus note for the 2Y Ret cell, '' when there is none."""
+    if ret2y is None or ticker not in ret2y.index:
+        return ""
+    note = ret2y.at[ticker, "RET_2Y_NOTE"]
+    return note if isinstance(note, str) else ""
+
+
 def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
                         top_n: int, rel_dd_breach_threshold: float, search: str = "",
-                        clenow=None, ath=None, held=None) -> list[dict]:
+                        clenow=None, ath=None, held=None, ret2y=None) -> list[dict]:
     """With a non-empty `search`, rows are the tickers CONTAINING any search term (case-insensitive),
     taken from the whole universe: `top_n` is not applied, so a name outside the top N is still found.
     `held` (a set of tickers, or None for no filter) keeps only those names; it too ignores `top_n`."""
-    cols = full_display_columns(bundle, clenow, ath)
+    cols = full_display_columns(bundle, clenow, ath, ret2y)
     df = bundle.result[[c for c in cols if c not in _WORKBOOK_COLS]].copy()
     df.index.name = "TICKER"
     df = df.reset_index()
@@ -295,13 +315,15 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
         df["CLENOW_SCORE"] = df["TICKER"].map(clenow)
     if ath is not None:
         df["PCT_FROM_ATH"] = df["TICKER"].map(ath["PCT_FROM_ATH"])
+    if ret2y is not None:
+        df["RET_2Y"] = df["TICKER"].map(ret2y["RET_2Y"])
 
     if eligibility == "Eligible only":
         df = df[df["PCT_FROM_52H"] >= ELIGIBLE_52H_FLOOR]
     elif eligibility == "Disqualified only":
         df = df[df["PCT_FROM_52H"] < ELIGIBLE_52H_FLOOR]
 
-    if sort_col not in sort_options(clenow, ath) or sort_col not in df.columns:
+    if sort_col not in sort_options(clenow, ath, ret2y) or sort_col not in df.columns:
         sort_col = "RANK"
     if held is not None:
         df = df[df["TICKER"].isin(held)]
@@ -332,7 +354,12 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
 
         cells, titles = [], []
         for c in cols:
-            titles.append(ath_tooltip(ath, r["TICKER"]) if c == "PCT_FROM_ATH" else "")
+            if c == "PCT_FROM_ATH":
+                titles.append(ath_tooltip(ath, r["TICKER"]))
+            elif c == "RET_2Y":
+                titles.append(ret2y_note(ret2y, r["TICKER"]))
+            else:
+                titles.append("")
             if c == "RANK":
                 cells.append(str(int(rank)) if rank is not None else "—")
             elif c == "SERIES":
@@ -342,7 +369,8 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
                 if fv is None:
                     cells.append("—")
                 elif c in _ONE_DECIMAL_COLS:
-                    cells.append(f"{fv:.1f}")
+                    # a possible split/bonus in the window: mark the figure (the note is the tooltip)
+                    cells.append(f"{fv:.1f} ⚠" if c == "RET_2Y" and titles[-1] else f"{fv:.1f}")
                 elif c in _TWO_DECIMAL_COLS:
                     cells.append(f"{fv:.2f}")
                 else:

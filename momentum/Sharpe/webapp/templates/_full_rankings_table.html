@@ -43,6 +43,14 @@
 {% else %}
 <p class="caption">% From ATH is not shown: no PCT_FROM_ATH column found in this universe's rankings workbook (run Sharpe.py).</p>
 {% endif %}
+{% if ret2y_available %}
+<p class="caption">2Y Ret = last close vs the close 2 years earlier, in % (the first close if listed less than 2 years ago; blank under
+  ~6 months of history). Read from the same workbook ({{ ret2y_generated }}); {{ ret2y_coverage }} tickers have one.
+  &#9888; = a one-day move of &minus;25% or worse (or 2&times; or better) lies inside the window, so the figure may be a split/bonus
+  rather than a real return &mdash; prices are not adjusted ({{ ret2y_flagged }} flagged; hover for the move). Display only.</p>
+{% else %}
+<p class="caption">2Y Ret is not shown: no RET_2Y column found in this universe's rankings workbook (run Sharpe.py).</p>
+{% endif %}
 <p class="caption">
   Universe: {{ summary.universe_count }} &nbsp;|&nbsp;
   Eligible: {{ summary.eligible_count }} &nbsp;|&nbsp;

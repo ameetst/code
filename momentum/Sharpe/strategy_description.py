@@ -149,6 +149,8 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
             "**All-time high:** the price workbook holds only 1 to 2 years, so Sharpe.py backfills each stock's full "
             "closing-price history once and keeps the highest close in `ATH_cache.json`. Closes are used as the data "
             "provider supplies them, with no extra split or bonus adjustment.",
+            "**2-year return:** the same idea for the 2Y Ret column: the price from two years ago is not in the "
+            "workbook, so Sharpe.py fetches it once per stock into `RET2Y_cache.json` (re-fetched monthly).",
         ]},
     ]})
 
@@ -194,6 +196,11 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
             ["Rel 52H DD", "The stock's % From 52H minus NIFTY 500's. Negative means the stock is further below its "
                            "peak than the market is below its own."],
             ["% From ATH", "Distance of the last close from its highest close on record."],
+            ["2Y Ret", "Last close versus the close two years earlier, in %. The same calendar date two years back, "
+                       "or the last close before it on a holiday. A stock listed less than two years ago uses its first "
+                       "close; with under about six months of history it is blank. Prices are not adjusted for splits or "
+                       "bonuses, so an amber / warning-marked value had a one-day move of -25% or worse (or 2x or better) "
+                       "inside the window and may reflect a corporate action rather than a real return."],
         ]},
     ]})
 

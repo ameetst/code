@@ -29,8 +29,9 @@ FOLDER STRUCTURE
   ├── sharpe_dashboard.py            (Streamlit dashboard)
   ├── strategy_description.py        (text of the dashboards' Description tab, shared with the webapp)
   ├── <UNIVERSE>_updated.xlsx        (generated — prices + volume filled in)
-  ├── <UNIVERSE>_rankings.xlsx       (output — ranked workbook; CALCS sheet also holds ATH, ATH_DATE, PCT_FROM_ATH)
+  ├── <UNIVERSE>_rankings.xlsx       (output — ranked workbook; CALCS sheet also holds ATH, ATH_DATE, PCT_FROM_ATH, RET_2Y, RET_2Y_NOTE)
   ├── ATH_cache.json                 (all-time-high closes per ticker; built and kept by Sharpe.py)
+  ├── RET2Y_cache.json               (closes around the 2-years-ago date per ticker, for the 2Y Ret column; built and kept by Sharpe.py)
   ├── <UNIVERSE>_positions_ledger.json (written by the dashboards/webapp from the trade log)
   ├── STOCKDB.csv                    (market cap classification)
   ├── Sector Metadata.csv            (sector info)
@@ -185,6 +186,7 @@ Sharpe.py:
   --data-source   dhan | yfinance, used with --update (default: dhan)
   --min-turnover  Min median daily turnover in Rs Cr (default: 1.0)
   --no-ath-fetch  Do not call Dhan for all-time highs; use ATH_cache.json as it is
+  --no-ret2y-fetch  Do not call Dhan for the 2Y return base prices; use RET2Y_cache.json as it is
 
 ALL-TIME HIGH (% From ATH column)
   Sharpe.py writes ATH, ATH_DATE and PCT_FROM_ATH (last close vs the highest daily close on record,
@@ -195,6 +197,18 @@ ALL-TIME HIGH (% From ATH column)
   every 200 tickers, so it can be interrupted and re-run. Tickers Dhan does not know are retried weekly;
   until a ticker has a backfilled ATH its column stays blank. Closes are used as Dhan supplies them
   (no extra split/bonus adjustment).
+
+2-YEAR RETURN (2Y Ret column, after Beta)
+  Sharpe.py writes RET_2Y = (last close / close 2 years earlier - 1) x 100 and RET_2Y_NOTE to the CALCS
+  sheet; the dashboards only read it. "2 years earlier" = the same calendar date two years before the
+  latest priced date (the last close before it on a weekend/holiday). A ticker listed less than 2 years
+  ago uses its first close; under ~6 months of history the value is blank. The workbook holds only ~13
+  months, so the closes around the 2-years-ago date are fetched ONCE per ticker from Dhan into
+  RET2Y_cache.json (one call per ticker, ~10 minutes for NSEAll on the first run; saved every 200
+  tickers) and re-fetched every month (~10 minutes) as the date rolls forward. Dhan closes are not adjusted for
+  splits/bonuses: a ticker with a one-day move of -25% or worse (or 2x or better) since the base date gets
+  a RET_2Y_NOTE and is marked amber / with a warning sign in the dashboards -- its figure is left as is
+  but may be a corporate action rather than a return.
 
 update_stock_price_dhan.py (run from ../dhan_datahq):
   python update_stock_price_dhan.py {NSEAll|N750|ETF} [--template-dir PATH] [--output-dir PATH]

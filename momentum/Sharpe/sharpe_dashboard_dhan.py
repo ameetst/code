@@ -1987,6 +1987,8 @@ with tab_calcs:
     _clenow, _clenow_ts = ml.load_clenow_scores_from_workbook(SCRIPT_DIR / f"{universe}_rankings.xlsx")
     # All-time high: Sharpe.py computes ATH / ATH_DATE / PCT_FROM_ATH into the same CALCS sheet.
     _ath, _ath_ts = ml.load_ath_from_workbook(SCRIPT_DIR / f"{universe}_rankings.xlsx")
+    # 2-year return: Sharpe.py computes RET_2Y / RET_2Y_NOTE into the same CALCS sheet.
+    _ret2y, _ret2y_ts = ml.load_ret2y_from_workbook(SCRIPT_DIR / f"{universe}_rankings.xlsx")
 
     fc1, fc2, fc3, fc4 = st.columns(4)
     with fc1:
@@ -2001,7 +2003,8 @@ with tab_calcs:
                                  + (["CLENOW_SCORE"] if _clenow is not None else [])
                                  + ["PCT_FROM_52H"]
                                  + (["PCT_FROM_ATH"] if _ath is not None else [])
-                                 + ["REL_52H_DD"])
+                                 + ["REL_52H_DD"]
+                                 + (["2Y Ret"] if _ret2y is not None else []))
     with fc4:
         st.text_input("Search ticker", key="full_rank_search", placeholder="e.g. SBC, HFCL",
                       help="Case-insensitive, partial match; separate several with commas or spaces. "
@@ -2021,6 +2024,9 @@ with tab_calcs:
     if _ath is not None:      # right after PCT_FROM_52H
         _pos = (list(calcs_df.columns).index("PCT_FROM_52H") + 1) if "PCT_FROM_52H" in calcs_df.columns else len(calcs_df.columns)
         calcs_df.insert(_pos, "PCT_FROM_ATH", _ath["PCT_FROM_ATH"].reindex(calcs_df.index))
+    if _ret2y is not None:    # after BETA (the last display column), before the Blocked column
+        calcs_df["2Y Ret"] = _ret2y["RET_2Y"].reindex(calcs_df.index)
+    _ret2y_flagged = ({t for t, n in _ret2y["RET_2Y_NOTE"].items() if n} if _ret2y is not None else set())
     calcs_df.index.name = "TICKER"
     calcs_df = calcs_df.reset_index()
     # SHARPE_3 = mean Z of the 12M/6M/3M Sharpe windows (not a 3-month Sharpe): label it as such.
@@ -2055,8 +2061,9 @@ with tab_calcs:
     if "PCT_FROM_ATH" in fmt: fmt["PCT_FROM_ATH"] = "{:.1f}"
     if "CLENOW_SCORE" in fmt: fmt["CLENOW_SCORE"] = "{:.1f}"
     if "BETA" in fmt: fmt["BETA"] = "{:.2f}"
+    if "2Y Ret" in fmt: fmt["2Y Ret"] = "{:.1f}"
 
-    def style_calcs(row):
+    def _style_calcs_base(row):
         if row.get("Blocked"):
             return ["background-color:#F4F5F8; color:#98A1AE;"] * len(row)
         if pd.notna(row.get("PCT_FROM_52H")) and row["PCT_FROM_52H"] < -25:
@@ -2068,6 +2075,13 @@ with tab_calcs:
                 return ["background-color:#E8F5EE;"] * len(row)
         except (ValueError, TypeError): pass
         return [""] * len(row)
+
+    def style_calcs(row):
+        styles = list(_style_calcs_base(row))
+        if "2Y Ret" in row.index and row.get("TICKER") in _ret2y_flagged:
+            # possible split/bonus in the 2-year window: the figure may not be a real return
+            styles[row.index.get_loc("2Y Ret")] = "background-color:#FFE0B2; color:#E65100;"
+        return styles
 
     if _held_only:
         _n_missing = len(_held_names - set(result.index))
@@ -2105,6 +2119,17 @@ with tab_calcs:
                    f"Sharpe.py has backfilled their history. Display only.")
     else:
         st.caption("% From ATH is not shown: no PCT_FROM_ATH column found in this universe's "
+                   "rankings workbook (run Sharpe.py).")
+
+    if _ret2y is not None:
+        st.caption(f"2Y Ret = last close vs the close 2 years earlier, in % (first close if listed less than "
+                   f"2 years ago; blank under ~6 months of history), read from {universe}_rankings.xlsx "
+                   f"({_ret2y_ts:%d-%b-%y %H:%M}). {int(_ret2y['RET_2Y'].notna().sum())} tickers have one. "
+                   f"Amber = a one-day move of -25% or worse (or 2x or better) lies inside the window, so the "
+                   f"figure may be a split/bonus rather than a real return (prices are not adjusted). "
+                   f"Display only.")
+    else:
+        st.caption("2Y Ret is not shown: no RET_2Y column found in this universe's "
                    "rankings workbook (run Sharpe.py).")
 
     if _n_blocked:

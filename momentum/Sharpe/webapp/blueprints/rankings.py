@@ -174,13 +174,14 @@ def full_page():
     total = len(bundle.result)
     clenow, _ = rankings.load_clenow(cfg)
     ath, _ = rankings.load_ath(cfg)
+    ret2y, _ = rankings.load_ret2y(cfg)
     return render_template(
         "full_rankings.html",
         universe=config_store.universe_name(config_store.resolve_file(cfg)),
         total=total,
         default_top_n=min(_FULL_DEFAULT_TOP_N, total),
         eligibility_options=rankings.ELIGIBILITY_OPTIONS,
-        sort_options=rankings.sort_options(clenow, ath),
+        sort_options=rankings.sort_options(clenow, ath, ret2y),
     )
 
 
@@ -200,17 +201,22 @@ def full_table_partial():
 
     clenow, clenow_generated = rankings.load_clenow(cfg)
     ath, ath_generated = rankings.load_ath(cfg)
+    ret2y, ret2y_generated = rankings.load_ret2y(cfg)
     held_only = request.args.get("held") == "1"
     held = set(actions.current_holdings(config_store.universe_name(config_store.resolve_file(cfg)))) if held_only else None
     rows = rankings.full_rankings_rows(bundle, eligibility, sort_col, top_n, rel_dd_breach_threshold,
-                                        search=search, clenow=clenow, ath=ath, held=held)
+                                        search=search, clenow=clenow, ath=ath, held=held, ret2y=ret2y)
     return render_template(
         "_full_rankings_table.html",
-        headers=[rankings.FULL_COLUMN_LABELS.get(c, c) for c in rankings.full_display_columns(bundle, clenow, ath)],
+        headers=[rankings.FULL_COLUMN_LABELS.get(c, c) for c in rankings.full_display_columns(bundle, clenow, ath, ret2y)],
         clenow_available=clenow is not None,
         clenow_generated=clenow_generated.strftime("%d-%b-%y %H:%M") if clenow_generated else None,
         ath_available=ath is not None,
         ath_coverage=int(ath["PCT_FROM_ATH"].notna().sum()) if ath is not None else 0,
+        ret2y_available=ret2y is not None,
+        ret2y_coverage=int(ret2y["RET_2Y"].notna().sum()) if ret2y is not None else 0,
+        ret2y_flagged=int((ret2y["RET_2Y_NOTE"] != "").sum()) if ret2y is not None else 0,
+        ret2y_generated=ret2y_generated.strftime("%d-%b-%y %H:%M") if ret2y_generated else None,
         rows=rows,
         blocked=rankings.blocked_breakdown(rows),
         summary=rankings.full_rankings_summary(bundle, rel_dd_breach_threshold),

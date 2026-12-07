@@ -935,6 +935,275 @@ def load_ath_from_workbook(path):
     return df, stamp
 
 
+# ── 2-YEAR RETURN (display only) ──────────────────────────────────────────────
+# 2Y Ret = (last close / close 2 years earlier - 1) * 100, shown as the CALCS column RET_2Y.
+#   * "2 years earlier" = the same calendar date two years before the latest priced date; on a weekend
+#     or trading holiday the last close BEFORE it is used.
+#   * A ticker with less than 2 years of history uses its first close (the listing price); with less
+#     than RET2Y_MIN_HISTORY_DAYS of history the value is left blank.
+#   * The workbook only holds ~13 months of prices, so the 2-years-ago price comes from a small cache
+#     (RET2Y_cache.json) filled once per ticker from Dhan, like the ATH cache. Dhan closes are NOT
+#     adjusted for splits/bonuses, so a ticker with a one-day move of RET2Y_CA_DROP or worse (or
+#     RET2Y_CA_JUMP or better) since the base date is flagged in RET_2Y_NOTE: its figure may be a
+#     corporate action, not a real return. The figure itself is never adjusted.
+
+RET2Y_CACHE_FILENAME   = "RET2Y_cache.json"
+RET2Y_YEARS            = 2
+RET2Y_PAD_DAYS         = 30     # closes are fetched from this many days before the anchor date
+RET2Y_COVER_DAYS       = 30     # a fetch serves the anchor date for this long, then all tickers are re-fetched (monthly)
+RET2Y_MIN_HISTORY_DAYS = 182    # ~6 months: shorter first-close history leaves the value blank
+RET2Y_CA_DROP          = 0.75   # one-day close ratio at or below this -> possible split/bonus/crash
+RET2Y_CA_JUMP          = 2.0    # ... at or above this -> possible reverse split / consolidation
+RET2Y_RETRY_DAYS       = ATH_RETRY_DAYS
+# Dhan answers a range before a symbol's listing with this error instead of an empty result.
+RET2Y_NO_DATA_ERRORS   = ("DH-907",)
+
+
+def ret2y_anchor_date(last_date):
+    """The same calendar date RET2Y_YEARS years before `last_date` (29-Feb maps to 28-Feb)."""
+    last_date = pd.Timestamp(last_date).date()
+    try:
+        return last_date.replace(year=last_date.year - RET2Y_YEARS)
+    except ValueError:
+        return last_date.replace(year=last_date.year - RET2Y_YEARS, day=28)
+
+
+def load_ret2y_cache(path) -> dict:
+    """{TICKER: {"from","cover","to","d":[day offsets],"c":[closes],"first":[date,close]|None,"ca":[[date,ratio]]}
+    | {"tried": "YYYY-MM-DD"}}. {} when the file is absent or unreadable."""
+    return load_ath_cache(path)
+
+
+def save_ret2y_cache(path, cache: dict) -> None:
+    """Atomic write, one ticker per line (keeps git diffs readable)."""
+    p = Path(path)
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    body = ",\n".join(f"{json.dumps(k)}:{json.dumps(cache[k], separators=(',', ':'))}" for k in sorted(cache))
+    tmp.write_text("{\n" + body + "\n}\n", encoding="utf-8")
+    tmp.replace(p)
+
+
+def _clean_closes(closes) -> pd.Series:
+    """Positive closes as a float Series indexed by normalised Timestamp, ascending."""
+    s = pd.to_numeric(pd.Series(closes), errors="coerce").dropna()
+    s = s[s > 0]
+    if s.empty:
+        return s
+    s.index = pd.to_datetime(s.index).normalize()
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
+def _close_events(s: pd.Series) -> list:
+    """[[date, ratio]] for every one-day close ratio <= RET2Y_CA_DROP or >= RET2Y_CA_JUMP."""
+    if len(s) < 2:
+        return []
+    ratio = s / s.shift(1)
+    hit = ratio[(ratio <= RET2Y_CA_DROP) | (ratio >= RET2Y_CA_JUMP)].dropna()
+    return [[d.date().isoformat(), round(float(r), 4)] for d, r in hit.items()]
+
+
+def update_ret2y_cache(cache: dict, tickers, fetch_history, anchor, wb_start, today=None,
+                       chunk: int = ATH_CHUNK, on_chunk=None, log=print) -> dict:
+    """
+    Fill the cache for every ticker whose entry does not serve `anchor` (mutates `cache`).
+    Nothing is needed when `anchor` is inside the workbook (wb_start <= anchor).
+
+    fetch_history(symbols, from_date, to_date) -> (data {symbol: close Series (empty when the symbol is
+    known but has no bar in the range)}, unmatched [symbol], failed {symbol: message}); to_date is passed as the day AFTER wb_start (Dhan's toDate is
+    non-inclusive). Each entry keeps the closes in [anchor - PAD, anchor + COVER] (capped at the
+    workbook start), the first close when the ticker lists after the fetch start, and every one-day
+    split-like move in the whole fetched span. Same retry / circuit-break rules as update_ath_cache.
+    Returns {"todo", "filled", "no_data", "failed", "aborted"}.
+    """
+    today = today or datetime.date.today()
+    stats = {"todo": 0, "filled": 0, "no_data": 0, "failed": 0, "aborted": False}
+    if anchor >= wb_start:
+        return stats
+    start = anchor - datetime.timedelta(days=RET2Y_PAD_DAYS)
+    cover = min(anchor + datetime.timedelta(days=RET2Y_COVER_DAYS), wb_start)
+    todo = []
+    for t in tickers:
+        e = cache.get(t) or {}
+        if e.get("from"):
+            # the cover in force is the stored one, capped by the current RET2Y_COVER_DAYS (so shortening
+            # the setting also applies to entries fetched under a longer one)
+            cap = (datetime.date.fromisoformat(e["from"])
+                   + datetime.timedelta(days=RET2Y_PAD_DAYS + RET2Y_COVER_DAYS)).isoformat()
+            if e["from"] <= anchor.isoformat() <= min(e.get("cover", ""), cap) and e.get("to", "") >= wb_start.isoformat():
+                continue
+        elif e.get("tried"):
+            try:
+                if (today - datetime.date.fromisoformat(e["tried"])).days < RET2Y_RETRY_DAYS:
+                    continue
+            except ValueError:
+                pass
+        todo.append(t)
+    stats["todo"] = len(todo)
+    to_fetch = wb_start + datetime.timedelta(days=1)
+    for i in range(0, len(todo), chunk):
+        part = todo[i:i + chunk]
+        data, unmatched, failed = fetch_history(part, start.isoformat(), to_fetch.isoformat())
+        no_data = [t for t, m in failed.items() if any(code in str(m) for code in RET2Y_NO_DATA_ERRORS)]
+        failed = {t: m for t, m in failed.items() if t not in no_data}
+        data = {**data, **{t: pd.Series(dtype=float) for t in no_data}}   # known symbol, nothing in the range
+        for t, series in data.items():
+            s = _clean_closes(series)
+            s = s[s.index.date <= wb_start] if len(s) else s
+            if s.empty:
+                # Matched symbol, no bar up to the workbook start: it lists inside the workbook, whose
+                # own closes then give its whole history. (An unmatched symbol is stamped 'tried' below.)
+                cache[t] = {"from": start.isoformat(), "cover": cover.isoformat(), "to": wb_start.isoformat(),
+                            "d": [], "c": [], "first": None, "ca": []}
+                stats["filled"] += 1
+                continue
+            keep = s[(s.index.date >= start) & (s.index.date <= cover)]
+            first = s.index[0].date()
+            cache[t] = {
+                "from": start.isoformat(), "cover": cover.isoformat(), "to": wb_start.isoformat(),
+                "d": [(d.date() - start).days for d in keep.index],
+                "c": [round(float(v), 4) for v in keep.values],
+                "first": [first.isoformat(), round(float(s.iloc[0]), 4)] if first > start else None,
+                "ca": _close_events(s),
+            }
+            stats["filled"] += 1
+        for t in unmatched:
+            cache[t] = {"tried": today.isoformat()}
+            stats["no_data"] += 1
+        stats["failed"] += len(failed)
+        if on_chunk:
+            on_chunk(cache)
+        log(f"  2Y return backfill: {min(i + chunk, len(todo))}/{len(todo)} tickers "
+            f"({stats['filled']} ok, {stats['no_data']} no data, {stats['failed']} failed)")
+        if any(str(m).startswith("skipped") for m in failed.values()):
+            stats["aborted"] = True
+            break
+    return stats
+
+
+def compute_ret2y_table(prices_df: pd.DataFrame, tickers, cache: dict, anchor) -> pd.DataFrame:
+    """
+    RET_2Y (percent) and RET_2Y_NOTE per ticker, blank (NaN / "") where it cannot be computed.
+    Base price = last close on or before `anchor` (workbook first, else the cache); a ticker with no
+    close that early uses its first close, provided that is >= RET2Y_MIN_HISTORY_DAYS before its last
+    close. The note is non-empty when a split-like one-day move lies between the base date and the
+    last close (see the section comment).
+    """
+    anchor_ts = pd.Timestamp(anchor)
+    wb_first = pd.to_datetime(prices_df.columns).min()
+    rows = {}
+    for t in tickers:
+        rows[t] = (np.nan, "")
+        px = _clean_closes(prices_df.loc[t])
+        if px.empty:
+            continue
+        last_date, last = px.index[-1], float(px.iloc[-1])
+        e = cache.get(t) or {}
+        cache_pts = []
+        if e.get("from"):
+            d0 = pd.Timestamp(e["from"])
+            cache_pts = [(d0 + pd.Timedelta(days=int(o)), float(c)) for o, c in zip(e.get("d", []), e.get("c", []))]
+
+        before_wb = px[px.index <= anchor_ts]
+        if len(before_wb):
+            base_date, base, first_close = before_wb.index[-1], float(before_wb.iloc[-1]), False
+        else:
+            before_cache = [(d, c) for d, c in cache_pts if d <= anchor_ts]
+            if before_cache:
+                base_date, base = before_cache[-1]
+                first_close = False
+            elif e.get("from"):
+                if not cache_pts and not e.get("first") and px.index[0] <= pd.Timestamp(e.get("to") or wb_first):
+                    continue   # the provider had nothing up to the fetch end, yet the workbook has a close by then: inconsistent -> blank
+                cands = [(px.index[0], float(px.iloc[0]))]
+                if e.get("first"):
+                    cands.append((pd.Timestamp(e["first"][0]), float(e["first"][1])))
+                cands += cache_pts[:1]
+                base_date, base = min(cands, key=lambda x: x[0])
+                first_close = True
+            else:
+                continue                      # no history source for this ticker: leave blank
+        if first_close and (last_date - base_date).days < RET2Y_MIN_HISTORY_DAYS:
+            continue
+        ret = (last / base - 1.0) * 100.0
+
+        events = {d: r for d, r in (e.get("ca") or []) if pd.Timestamp(d) > base_date}
+        seg = px[px.index >= base_date]
+        if len(seg) > 1:
+            ratio = seg / seg.shift(1)
+            for d, r in ratio[(ratio <= RET2Y_CA_DROP) | (ratio >= RET2Y_CA_JUMP)].dropna().items():
+                events[d.date().isoformat()] = round(float(r), 4)
+        note = ""
+        if events:
+            d, r = max(events.items(), key=lambda kv: abs(np.log(kv[1])))
+            when = pd.Timestamp(d)
+            note = (f"possible split/bonus: {(r - 1) * 100:+.0f}% in one day on "
+                    f"{when.day:02d}-{when.strftime('%b-%y')}")
+            if len(events) > 1:
+                note += f" (+{len(events) - 1} more)"
+        rows[t] = (ret, note)
+    return pd.DataFrame.from_dict(rows, orient="index", columns=["RET_2Y", "RET_2Y_NOTE"])
+
+
+def extend_ret2y_cache_from_workbook(prices_df: pd.DataFrame, tickers, cache: dict, last_date) -> None:
+    """
+    After a run, record what the workbook knows so the cache stays continuous as the workbook's
+    window rolls forward (mutates `cache`): split-like moves dated after the entry's "to", the first
+    close of a ticker that listed after it, and "to" itself moved up to `last_date`. Without this, every
+    day the window rolls would leave a gap and force a full re-fetch.
+    """
+    last_iso = pd.Timestamp(last_date).date().isoformat()
+    for t in tickers:
+        e = cache.get(t)
+        if not e or not e.get("from") or t not in prices_df.index:
+            continue
+        px = _clean_closes(prices_df.loc[t])
+        to = pd.Timestamp(e["to"])
+        if not px.empty:
+            known = {d for d, _ in e.get("ca") or []}
+            e["ca"] = (e.get("ca") or []) + [ev for ev in _close_events(px)
+                                             if pd.Timestamp(ev[0]) > to and ev[0] not in known]
+            if not e.get("c") and not e.get("first") and px.index[0] > to:
+                e["first"] = [px.index[0].date().isoformat(), round(float(px.iloc[0]), 4)]
+        if last_iso > e["to"]:
+            e["to"] = last_iso
+
+
+_RET2Y_XLSX_CACHE: dict = {}
+
+
+def load_ret2y_from_workbook(path):
+    """
+    (DataFrame indexed by ticker with RET_2Y and RET_2Y_NOTE ; workbook modified-time), read from the
+    CALCS sheet of Sharpe.py's `<UNIVERSE>_rankings.xlsx`; (None, None) when the file, the sheet or
+    the RET_2Y column is missing/unreadable. Values are as of the last Sharpe.py run. Cached per
+    (path, mtime).
+    """
+    import os as _os
+    try:
+        mtime = _os.path.getmtime(path)
+    except OSError:
+        return None, None
+    key = str(path)
+    cached = _RET2Y_XLSX_CACHE.get(key)
+    if cached and cached[0] == mtime:
+        return cached[1], cached[2]
+    try:
+        df = pd.read_excel(path, sheet_name="CALCS", header=1,
+                           usecols=lambda c: c in ("TICKER", "RET_2Y", "RET_2Y_NOTE"))
+        if "RET_2Y" not in df.columns:
+            return None, None
+    except Exception:
+        return None, None
+    if "RET_2Y_NOTE" not in df.columns:
+        df["RET_2Y_NOTE"] = ""
+    df = df.dropna(subset=["TICKER"]).drop_duplicates("TICKER", keep="last").set_index("TICKER")
+    df["RET_2Y"] = pd.to_numeric(df["RET_2Y"], errors="coerce")
+    df["RET_2Y_NOTE"] = df["RET_2Y_NOTE"].fillna("").astype(str)
+    stamp = datetime.datetime.fromtimestamp(mtime)
+    _RET2Y_XLSX_CACHE[key] = (mtime, df, stamp)
+    return df, stamp
+
+
 # ── RESIDUAL MOMENTUM ─────────────────────────────────────────────────────────
 
 def _residual_information_ratio(stock_series: pd.Series, mkt_rets: pd.Series,

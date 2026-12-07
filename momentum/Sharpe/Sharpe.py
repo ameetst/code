@@ -66,6 +66,18 @@ workbook's own closes. The first run therefore needs one Dhan call per ticker (~
 it saves progress as it goes and can be interrupted and re-run. --no-ath-fetch skips the Dhan
 calls (tickers without a cached ATH are left blank).
 
+2-year return (display only)
+----------------------------
+CALCS also gets RET_2Y = (last close / close 2 years earlier - 1) x 100 and RET_2Y_NOTE. "2 years
+earlier" is the same calendar date two years before the latest priced date (the last close before it
+on a weekend/holiday); a ticker with less than 2 years of history uses its first close, and one with
+less than ~6 months of history is left blank. The 2-years-ago prices are fetched from Dhan once per
+ticker into RET2Y_cache.json and re-fetched every month as the date rolls forward; in between,
+each run records the workbook's own closes into the cache so the rolling workbook window leaves no gap. Dhan closes are
+not adjusted for splits/bonuses, so RET_2Y_NOTE flags tickers with a one-day move of -25% or worse
+(or 2x or better) since the base date: their figure may reflect a corporate action. --no-ret2y-fetch
+skips the Dhan calls (tickers without a cached entry are left blank).
+
 Usage:  python Sharpe.py <UNIVERSE> [path/to/ledger.json]
           UNIVERSE examples: N500, N750, N1000, NSEAll
           Derives: <UNIVERSE>_updated.xlsx  ->  <UNIVERSE>_rankings.xlsx
@@ -102,6 +114,9 @@ _parser.add_argument("--data-source", choices=["dhan", "yfinance"], default="dha
 _parser.add_argument("--no-ath-fetch", action="store_true",
                      help="Do not call Dhan to backfill all-time highs; use ATH_cache.json as it stands "
                           "(tickers without a cached ATH get a blank ATH column)")
+_parser.add_argument("--no-ret2y-fetch", action="store_true",
+                     help="Do not call Dhan to backfill the 2-years-ago prices for the 2Y return; use "
+                          "RET2Y_cache.json as it stands (tickers without a cached entry get a blank 2Y return)")
 _parser.add_argument("--min-turnover", type=float, default=1.0,
                      help="Minimum median daily turnover in Rs Cr (default: 1.0)")
 _parser.add_argument("--min-cmp", type=float, default=None,
@@ -1129,6 +1144,7 @@ calcs_cols = [
     ("52H%",      10), ("REL_DD",    10), ("BETA",      8),
     ("CLENOW_SCORE", 13),
     ("ATH",        11), ("ATH_DATE",  11), ("PCT_FROM_ATH", 13),
+    ("RET_2Y",      9), ("RET_2Y_NOTE", 36),
 ]
 # Display-only: Clenow book score (90d exp-regression slope x R2). Not used in
 # ranking, regime or entries/exits.
@@ -1153,15 +1169,16 @@ def _dhan_history_fetcher():
         _alias = dict(_usp.ALIAS_MAP)
     except Exception:
         _alias = {}
-    _to = (TODAY + datetime.timedelta(days=1)).isoformat()   # Dhan's toDate is non-inclusive
+    _to_default = (TODAY + datetime.timedelta(days=1)).isoformat()   # Dhan's toDate is non-inclusive
 
-    def fetch(symbols):
+    def fetch(symbols, from_date=None, to_date=None):
         data, unmatched, failed = _dh.get_daily_history_bulk(
-            symbols, from_date=ml.ATH_HISTORY_START, to_date=_to,
+            symbols, from_date=from_date or ml.ATH_HISTORY_START, to_date=to_date or _to_default,
             fields=["close"], alias_map=_alias, progress=False)
-        closes = {t: df["close"] for t, df in data.items() if "close" in df.columns}
-        unmatched = list(unmatched) + [t for t in data if t not in closes]   # answered with no data
-        return closes, unmatched, failed
+        # A symbol the provider knows but returned no usable bars for gets an EMPTY series (not "unmatched"):
+        # the ATH backfill treats it as no data; the 2Y return reads it as "listed after the fetched range".
+        closes = {t: (df["close"] if "close" in df.columns else pd.Series(dtype=float)) for t, df in data.items()}
+        return closes, list(unmatched), failed
     return fetch
 
 
@@ -1188,6 +1205,40 @@ try:
 except OSError as e:
     print(f"  ATH: could not write {ATH_CACHE_PATH.name} ({e})")
 print(f"  ATH available for {int(ath_table['ATH'].notna().sum())} of {len(ath_table)} tickers")
+
+# Display-only: 2-year return (see the docstring). Never allowed to break the run.
+RET2Y_CACHE_PATH = _SCRIPT_DIR / ml.RET2Y_CACHE_FILENAME
+print("Computing 2-year returns ...")
+_px_dates = pd.to_datetime(prices_df.columns)
+_last_priced = _px_dates[prices_df.notna().any(axis=0).values].max().date()
+_wb_start = _px_dates.min().date()
+_ret2y_anchor = ml.ret2y_anchor_date(_last_priced)
+print(f"  latest price {_last_priced:%d-%b-%Y}; 2 years earlier = {_ret2y_anchor:%d-%b-%Y} "
+      f"(workbook starts {_wb_start:%d-%b-%Y})")
+_ret2y_cache = ml.load_ret2y_cache(RET2Y_CACHE_PATH)
+if _args.no_ret2y_fetch:
+    print("  --no-ret2y-fetch: using RET2Y_cache.json as it stands.")
+else:
+    try:
+        _fetch = _dhan_history_fetcher()
+        if _fetch is not None:
+            _st = ml.update_ret2y_cache(_ret2y_cache, stock_tickers, _fetch, _ret2y_anchor, _wb_start,
+                                        today=TODAY, on_chunk=lambda c: ml.save_ret2y_cache(RET2Y_CACHE_PATH, c))
+            if _st["todo"]:
+                print(f"  2Y return backfill done: {_st['filled']} ok, {_st['no_data']} no data, "
+                      f"{_st['failed']} failed of {_st['todo']}.")
+            if _st["aborted"]:
+                print("  2Y return: Dhan rate-limited the run; the rest will be fetched next time.")
+    except Exception as e:
+        print(f"  2Y return: backfill stopped ({e}); continuing with what is cached.")
+ret2y_table = ml.compute_ret2y_table(prices_df, stock_tickers, _ret2y_cache, _ret2y_anchor)
+ml.extend_ret2y_cache_from_workbook(prices_df, stock_tickers, _ret2y_cache, _last_priced)
+try:
+    ml.save_ret2y_cache(RET2Y_CACHE_PATH, _ret2y_cache)
+except OSError as e:
+    print(f"  2Y return: could not write {RET2Y_CACHE_PATH.name} ({e})")
+print(f"  2Y return available for {int(ret2y_table['RET_2Y'].notna().sum())} of {len(ret2y_table)} tickers; "
+      f"{int((ret2y_table['RET_2Y_NOTE'] != '').sum())} flagged as a possible split/bonus")
 for c, (col_name, col_w) in enumerate(calcs_cols, 1):
     set_hdr(ws2.cell(row=2, column=c), col_name)
     ws2.column_dimensions[get_column_letter(c)].width = col_w
@@ -1241,6 +1292,8 @@ for i, (ticker, row) in enumerate(result.iterrows(), 3):
         (ath_table["ATH"].get(ticker, np.nan),          MUTED_FONT, bg, "0.00"),
         (ath_table["ATH_DATE"].get(ticker),             MUTED_FONT, bg, None),
         (ath_table["PCT_FROM_ATH"].get(ticker, np.nan), TEXT_FONT,  bg, "0.0"),
+        (ret2y_table["RET_2Y"].get(ticker, np.nan),     TEXT_FONT,  bg, "0.0"),
+        (ret2y_table["RET_2Y_NOTE"].get(ticker, "") or None, MUTED_FONT, bg, None),
     ]
     for c, (val, fnt, bg_c, nfmt) in enumerate(values, 1):
         v = None if (isinstance(val, float) and np.isnan(val)) else val
