@@ -1486,5 +1486,29 @@
     "qty_weighted": true,
     "price_date": "2026-12-02",
     "portfolio_nav_sma50": 108.6947
+  },
+  {
+    "date": "2026-12-04",
+    "portfolio_nav": 111.5745,
+    "benchmark_nav": 103.3855,
+    "portfolio_ret": 0.003401,
+    "benchmark_ret": -0.00021,
+    "n_held": 22,
+    "invested_frac": 0.733,
+    "qty_weighted": true,
+    "price_date": "2026-12-03",
+    "portfolio_nav_sma50": 108.8244
+  },
+  {
+    "date": "2026-12-06",
+    "portfolio_nav": 111.6637,
+    "benchmark_nav": 103.4586,
+    "portfolio_ret": 0.0008,
+    "benchmark_ret": 0.000707,
+    "n_held": 22,
+    "invested_frac": 0.733,
+    "qty_weighted": true,
+    "price_date": "2026-12-04",
+    "portfolio_nav_sma50": 108.9447
   }
 ]

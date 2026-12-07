@@ -758,5 +758,21 @@
     "Momentum": 0.47,
     "Dynamic N": 21,
     "Regime Universe": "filtered"
+  },
+  {
+    "date": "2026-12-06",
+    "Composite": 0.4895,
+    "Breadth": 0.6,
+    "Momentum": 0.46,
+    "Dynamic N": 21,
+    "Regime Universe": "filtered"
+  },
+  {
+    "date": "2026-12-07",
+    "Composite": 0.4895,
+    "Breadth": 0.6,
+    "Momentum": 0.46,
+    "Dynamic N": 21,
+    "Regime Universe": "filtered"
   }
 ]
