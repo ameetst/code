@@ -1,0 +1,146 @@
+[
+  {
+    "id": "6bea56594419",
+    "ticker": "KAPSTON",
+    "status": "open",
+    "note": "",
+    "start": {
+      "date": "2026-12-09",
+      "data_date": "2026-12-08",
+      "price": 699.9,
+      "price_src": "Dhan",
+      "rank": 12,
+      "regime_score": 0.499,
+      "dynamic_n": 21,
+      "nifty_close": 24287.6,
+      "snapshot": [
+        [
+          "Rank",
+          "12"
+        ],
+        [
+          "Series",
+          "EQ"
+        ],
+        [
+          "Composite",
+          "3.232"
+        ],
+        [
+          "Sharpe 12/6/3M",
+          "3.106"
+        ],
+        [
+          "Res Mom",
+          "1.856"
+        ],
+        [
+          "Clenow Score",
+          "0.4"
+        ],
+        [
+          "% From 52H",
+          "-3.7"
+        ],
+        [
+          "% From ATH",
+          "0.0"
+        ],
+        [
+          "Rel 52H DD",
+          "-3.3"
+        ],
+        [
+          "Beta",
+          "0.56"
+        ],
+        [
+          "2Y Ret",
+          "3.79x"
+        ],
+        [
+          "Blocked",
+          "\u2014"
+        ]
+      ]
+    },
+    "held": {
+      "ticker": "SSWL",
+      "rank": null,
+      "start_close": 424.15
+    },
+    "stop": null
+  },
+  {
+    "id": "423bc450e478",
+    "ticker": "RUBICON",
+    "status": "open",
+    "note": "",
+    "start": {
+      "date": "2026-12-09",
+      "data_date": "2026-12-08",
+      "price": 1986.6,
+      "price_src": "Dhan",
+      "rank": 21,
+      "regime_score": 0.499,
+      "dynamic_n": 21,
+      "nifty_close": 24287.6,
+      "snapshot": [
+        [
+          "Rank",
+          "21"
+        ],
+        [
+          "Series",
+          "EQ"
+        ],
+        [
+          "Composite",
+          "2.947"
+        ],
+        [
+          "Sharpe 12/6/3M",
+          "2.773"
+        ],
+        [
+          "Res Mom",
+          "1.888"
+        ],
+        [
+          "Clenow Score",
+          "0.8"
+        ],
+        [
+          "% From 52H",
+          "-1.5"
+        ],
+        [
+          "% From ATH",
+          "-0.5"
+        ],
+        [
+          "Rel 52H DD",
+          "-1.1"
+        ],
+        [
+          "Beta",
+          "0.50"
+        ],
+        [
+          "2Y Ret",
+          "3.14x"
+        ],
+        [
+          "Blocked",
+          "\u2014"
+        ]
+      ]
+    },
+    "held": {
+      "ticker": "SSWL",
+      "rank": null,
+      "start_close": 424.15
+    },
+    "stop": null
+  }
+]
