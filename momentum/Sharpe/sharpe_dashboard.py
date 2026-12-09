@@ -1969,7 +1969,8 @@ with tab_calcs:
         _pos = (list(calcs_df.columns).index("PCT_FROM_52H") + 1) if "PCT_FROM_52H" in calcs_df.columns else len(calcs_df.columns)
         calcs_df.insert(_pos, "PCT_FROM_ATH", _ath["PCT_FROM_ATH"].reindex(calcs_df.index))
     if _ret2y is not None:    # after BETA (the last display column), before the Blocked column
-        calcs_df["2Y Ret"] = _ret2y["RET_2Y"].reindex(calcs_df.index)
+        # shown as a price multiple (last close / close 2 years earlier): +100% -> 2.00x. The workbook keeps %.
+        calcs_df["2Y Ret"] = 1.0 + _ret2y["RET_2Y"].reindex(calcs_df.index) / 100.0
     _ret2y_flagged = ({t for t, n in _ret2y["RET_2Y_NOTE"].items() if n} if _ret2y is not None else set())
     calcs_df.index.name = "TICKER"
     calcs_df = calcs_df.reset_index()
@@ -2005,7 +2006,7 @@ with tab_calcs:
     if "PCT_FROM_ATH" in fmt: fmt["PCT_FROM_ATH"] = "{:.1f}"
     if "CLENOW_SCORE" in fmt: fmt["CLENOW_SCORE"] = "{:.1f}"
     if "BETA" in fmt: fmt["BETA"] = "{:.2f}"
-    if "2Y Ret" in fmt: fmt["2Y Ret"] = "{:.1f}"
+    if "2Y Ret" in fmt: fmt["2Y Ret"] = "{:.2f}x"
 
     def _style_calcs_base(row):
         if row.get("Blocked"):
@@ -2066,7 +2067,8 @@ with tab_calcs:
                    "rankings workbook (run Sharpe.py).")
 
     if _ret2y is not None:
-        st.caption(f"2Y Ret = last close vs the close 2 years earlier, in % (first close if listed less than "
+        st.caption(f"2Y Ret = last close ÷ the close 2 years earlier, as a multiple (2.00x = doubled, 0.50x = halved; "
+                   f"first close if listed less than "
                    f"2 years ago; blank under ~6 months of history), read from {universe}_rankings.xlsx "
                    f"({_ret2y_ts:%d-%b-%y %H:%M}). {int(_ret2y['RET_2Y'].notna().sum())} tickers have one. "
                    f"Amber = a one-day move of -25% or worse (or 2x or better) lies inside the window, so the "

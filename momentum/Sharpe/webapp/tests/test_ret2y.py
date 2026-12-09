@@ -278,7 +278,7 @@ def test_rows_show_one_decimal_flag_dash_and_sort_highest_return_first(bundle_cf
     thr = float(cfg["rel_dd_breach_threshold"])
     kw = dict(search=",".join(t), ret2y=frame)
     rows = {r["ticker"]: r for r in rankings.full_rankings_rows(bundle, "All", "RANK", 10, thr, **kw)}
-    assert [rows[x]["cells"][i] for x in t] == ["85.3", "-45.0 ⚠", "—"]
+    assert [rows[x]["cells"][i] for x in t] == ["1.85x", "0.55x ⚠", "—"]      # price multiple: 1 + % / 100
     assert rows[t[1]]["titles"][i] == note and rows[t[0]]["titles"][i] == ""
     ordered = rankings.full_rankings_rows(bundle, "All", "RET_2Y", 10, thr, **kw)
     assert [r["ticker"] for r in ordered][:2] == [t[0], t[1]]               # highest return first; blank last
@@ -290,8 +290,8 @@ def test_http_table_header_order_and_note(monkeypatch):
     html = create_app().test_client().get("/rankings/full/table?top_n=10").data.decode()
     heads = re.findall(r"<th[^>]*>(.*?)</th>", html)
     assert heads.index("2Y Ret") == heads.index("Beta") + 1
-    assert heads.index("2Y Ret") == len(heads) - 1 or heads[heads.index("2Y Ret") + 1] == "Blocked"
-    assert "2Y Ret = last close vs the close 2 years earlier" in html
+    assert heads.index("2Y Ret") == len(heads) - 1 or heads[heads.index("2Y Ret") + 1] in ("Blocked", "")   # "" = the Track column
+    assert "2Y Ret = last close &divide; the close 2 years earlier, as a multiple" in html
 
 
 def test_http_table_explains_when_2y_ret_is_unavailable(monkeypatch):

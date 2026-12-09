@@ -200,7 +200,7 @@ ALL-TIME HIGH (% From ATH column)
 
 2-YEAR RETURN (2Y Ret column, after Beta)
   Sharpe.py writes RET_2Y = (last close / close 2 years earlier - 1) x 100 and RET_2Y_NOTE to the CALCS
-  sheet; the dashboards only read it. "2 years earlier" = the same calendar date two years before the
+  sheet (in %); the dashboards only read it and show it as a price multiple (e.g. +2,517% -> 26.17x). "2 years earlier" = the same calendar date two years before the
   latest priced date (the last close before it on a weekend/holiday). A ticker listed less than 2 years
   ago uses its first close; under ~6 months of history the value is blank. The workbook holds only ~13
   months, so the closes around the 2-years-ago date are fetched ONCE per ticker from Dhan into

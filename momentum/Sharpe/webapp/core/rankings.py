@@ -41,6 +41,7 @@ class Bundle:
     market_caps_raw: dict = field(default_factory=dict)  # ticker -> raw Rs market cap from STOCKDB.csv (NOT Cr); see configuration.mcap_pass_count
     # ticker -> why it can't be bought under the config this bundle was built with ("" = purchasable)
     purchase_block: pd.Series | None = None
+    nifty: pd.Series | None = None   # NIFTY500 daily closes (benchmark row of the price workbook)
 
 
 _cache: dict = {}
@@ -148,6 +149,7 @@ def get_bundle(cfg: dict) -> Bundle:
                 circuit_filter_enabled=cfg["circuit_filter_enabled"],
                 circuit_threshold=int(cfg["circuit_threshold"]),
                 stockdb_csv_path=str(STOCKDB_CSV)),
+            nifty=nifty_series,
         )
         if len(_cache) >= _CACHE_MAX_ENTRIES:
             _cache.pop(next(iter(_cache)))
@@ -224,7 +226,7 @@ FULL_COLUMN_LABELS = {
 }
 SORT_OPTIONS = ["RANK", "COMPOSITE", "RES_MOM", "PCT_FROM_52H", "REL_52H_DD"]
 ELIGIBILITY_OPTIONS = ["All", "Eligible only", "Disqualified only"]
-_ONE_DECIMAL_COLS = {"PCT_FROM_52H", "PCT_FROM_ATH", "REL_52H_DD", "CLENOW_SCORE", "RET_2Y"}
+_ONE_DECIMAL_COLS = {"PCT_FROM_52H", "PCT_FROM_ATH", "REL_52H_DD", "CLENOW_SCORE"}
 # Columns that come from the rankings workbook's CALCS sheet, not from the ranking result.
 _WORKBOOK_COLS = {"CLENOW_SCORE", "PCT_FROM_ATH", "RET_2Y"}
 _TWO_DECIMAL_COLS = {"BETA"}
@@ -316,7 +318,8 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
     if ath is not None:
         df["PCT_FROM_ATH"] = df["TICKER"].map(ath["PCT_FROM_ATH"])
     if ret2y is not None:
-        df["RET_2Y"] = df["TICKER"].map(ret2y["RET_2Y"])
+        # shown as a price multiple (last close / close 2 years earlier): +100% -> 2.00x. The workbook keeps %.
+        df["RET_2Y"] = 1.0 + df["TICKER"].map(ret2y["RET_2Y"]) / 100.0
 
     if eligibility == "Eligible only":
         df = df[df["PCT_FROM_52H"] >= ELIGIBLE_52H_FLOOR]
@@ -368,9 +371,11 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
                 fv = finite(r[c])
                 if fv is None:
                     cells.append("—")
-                elif c in _ONE_DECIMAL_COLS:
+                elif c == "RET_2Y":
                     # a possible split/bonus in the window: mark the figure (the note is the tooltip)
-                    cells.append(f"{fv:.1f} ⚠" if c == "RET_2Y" and titles[-1] else f"{fv:.1f}")
+                    cells.append(f"{fv:.2f}x ⚠" if titles[-1] else f"{fv:.2f}x")
+                elif c in _ONE_DECIMAL_COLS:
+                    cells.append(f"{fv:.1f}")
                 elif c in _TWO_DECIMAL_COLS:
                     cells.append(f"{fv:.2f}")
                 else:

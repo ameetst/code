@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% set active_tab = "tracker" %}
+{% macro pctc(v) %}{% if v is none %}—{% else %}<span class="{{ 'value-pos' if v >= 0 else 'value-neg' }}">{{ "%+.1f"|format(v) }}%</span>{% endif %}{% endmacro %}
+{% block content %}
+<h2>{{ e.ticker }} <span class="caption">— tracked {{ m.start_date }} to {{ m.end_date if e.status == "closed" else "now" }}
+  ({{ "stopped" if e.status == "closed" else "open" }})</span></h2>
+<p><a href="{{ url_for('tracker.index') }}">&larr; Back to Tracker</a></p>
+{% if e.note %}<p class="caption">Note: {{ e.note }}</p>{% endif %}
+
+<div class="metric-row">
+  <div class="metric"><p class="metric-label">Return</p><p class="metric-value">{{ pctc(m.ret) }}</p></div>
+  <div class="metric"><p class="metric-label">vs NIFTY 500 ({{ pctc(m.nifty_ret) }})</p><p class="metric-value">{{ pctc(m.nifty_gap) }}</p></div>
+  <div class="metric"><p class="metric-label">vs {{ m.held_ticker or "held stock" }} ({{ pctc(m.held_ret) }})</p><p class="metric-value">{{ pctc(m.held_gap) }}</p></div>
+  <div class="metric"><p class="metric-label">Days</p><p class="metric-value">{{ m.days }}</p></div>
+</div>
+<p class="caption">Start: Rs {{ "{:,.2f}".format(m.start_price) }} ({{ m.start_src }}) on {{ m.start_date }}, rank {{ m.start_rank if m.start_rank is not none else "—" }},
+  regime score {{ "%.2f"|format(e.start.regime_score) }}, target {{ e.start.dynamic_n }} positions.
+  {% if e.status == "closed" %}Stop: Rs {{ "{:,.2f}".format(m.end_price) }} ({{ e.stop.price_src }}) on {{ m.end_date }}, rank {{ m.end_rank if m.end_rank is not none else "—" }}.
+  {% else %}Now: {{ "Rs {:,.2f}".format(m.end_price) if m.end_price is not none else "—" }}, rank {{ m.end_rank if m.end_rank is not none else "—" }}.{% endif %}
+  Best {{ pctc(m.best) }}, worst {{ pctc(m.worst) }}, max drop {{ pctc(m.max_drop) }}.</p>
+
+<h3>Full Rankings: start vs {{ "stop" if e.status == "closed" else "now" }}</h3>
+<table class="desc-table">
+  <thead><tr><th>Column</th><th>At start ({{ m.start_date }})</th><th>{{ "At stop (" ~ m.end_date ~ ")" if e.status == "closed" else "Now" }}</th></tr></thead>
+  <tbody>{% for label, a, b in compare %}<tr><td>{{ label }}</td><td>{{ a }}</td><td>{{ b }}</td></tr>{% endfor %}</tbody>
+</table>
+{% if not compare %}<p class="caption">No snapshot was recorded.</p>{% endif %}
+{% endblock %}

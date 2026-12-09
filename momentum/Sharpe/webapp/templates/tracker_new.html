@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% set active_tab = "tracker" %}
+{% block content %}
+<h2>Track {{ ticker }}</h2>
+{% if already %}
+  <div class="banner error">❌ {{ ticker }} is already being tracked (since {{ already.start.date }}). Stop it on the
+    <a href="{{ url_for('tracker.index') }}">Tracker</a> tab first to start a new tracking period.</div>
+{% else %}
+<p class="caption">Start following {{ ticker }} from today without buying it. The start price is fetched live when you press
+  Start (Dhan, then Yahoo Finance; the last close, Rs {{ "{:,.2f}".format(close) if close else "—" }} on {{ data_date }}, if neither answers).
+  Nothing is added to the portfolio.</p>
+
+<div class="metric-row">
+  <div class="metric"><p class="metric-label">Rank now</p><p class="metric-value">{{ rank if rank is not none else "—" }}</p></div>
+  <div class="metric"><p class="metric-label">Compared with (held)</p>
+    <p class="metric-value">{{ held.ticker if held else "—" }}</p></div>
+  <div class="metric"><p class="metric-label">Held stock's rank</p>
+    <p class="metric-value">{{ (held.rank if held.rank is not none else "unranked") if held else "—" }}</p></div>
+</div>
+<p class="caption">{% if held %}{{ held.ticker }} is your lowest-ranked holding now: the one buying {{ ticker }} would have replaced.
+  {% else %}You hold nothing else right now, so there is no held-stock comparison.{% endif %}</p>
+
+<form method="post" action="{{ url_for('tracker.start') }}" class="trade-form">
+  <input type="hidden" name="ticker" value="{{ ticker }}">
+  <div class="form-row">
+    <label class="field-grow">Note (optional)
+      <input type="text" name="note" maxlength="200" placeholder="e.g. Rank 7, no free slot">
+    </label>
+  </div>
+  <div>
+    <button type="submit" class="btn-primary">Start tracking</button>
+    <a href="{{ url_for('rankings.full_page') }}" class="btn-secondary">Cancel</a>
+    {% if read_only %}<span class="caption">Read-only preview — starting will show why it's blocked.</span>{% endif %}
+  </div>
+</form>
+{% endif %}
+
+{% if snapshot %}
+<h3>Full Rankings snapshot that will be saved</h3>
+<table class="desc-table">
+  <thead><tr><th>Column</th><th>Value now</th></tr></thead>
+  <tbody>{% for label, value in snapshot %}<tr><td>{{ label }}</td><td>{{ value }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endblock %}

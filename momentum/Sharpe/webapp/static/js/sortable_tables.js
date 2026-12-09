@@ -19,7 +19,14 @@
     const raw = (text || "").trim();
     if (raw === "" || raw === "—") return { blank: true };
 
-    const numeric = raw.replace(/^Rs\s*/i, "").replace(/[,%]/g, "").replace(/^\+/, "");
+    // Also accepts price multiples ("27.65x", "0.55x ⚠" -- the 2Y Ret column, whose
+    // ⚠ marks a possible split/bonus) so they sort by value, not as text.
+    const numeric = raw
+      .replace(/^Rs\s*/i, "")
+      .replace(/\s*⚠$/, "")
+      .replace(/(\d)x$/i, "$1")
+      .replace(/[,%]/g, "")
+      .replace(/^\+/, "");
     const num = parseFloat(numeric);
     if (!isNaN(num) && /^-?[\d.]+$/.test(numeric.trim())) {
       return { blank: false, num };
@@ -51,7 +58,11 @@
       row,
       key: sortKey(row.cells[colIndex] ? row.cells[colIndex].textContent : ""),
     }));
-    keyed.sort((a, b) => (ascending ? compareKeys(a.key, b.key) : compareKeys(b.key, a.key)));
+    keyed.sort((a, b) => {
+      // Blanks last in both directions -- so only the non-blank comparison is reversed.
+      if (a.key.blank || b.key.blank) return compareKeys(a.key, b.key);
+      return ascending ? compareKeys(a.key, b.key) : compareKeys(b.key, a.key);
+    });
     keyed.forEach(({ row }) => tbody.appendChild(row));
   }
 

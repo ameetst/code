@@ -98,4 +98,4 @@ def test_webapp_and_dashboards_share_one_implementation():
         assert 'key="full_rank_search"' in src and "ml.ticker_search_terms(" in src, name
         assert "ml.filter_tickers_by_search(calcs_df, _search_terms)" in src, name
         # top N must not be applied while searching, and the slider is disabled then
-        assert "if not _search_terms:" in src and "disabled=bool(_search_terms)" in src, name
+        assert "if not _search_terms and not _held_only:" in src and "disabled=bool(_search_terms)" in src, name

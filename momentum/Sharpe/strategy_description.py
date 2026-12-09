@@ -196,7 +196,8 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
             ["Rel 52H DD", "The stock's % From 52H minus NIFTY 500's. Negative means the stock is further below its "
                            "peak than the market is below its own."],
             ["% From ATH", "Distance of the last close from its highest close on record."],
-            ["2Y Ret", "Last close versus the close two years earlier, in %. The same calendar date two years back, "
+            ["2Y Ret", "Last close divided by the close two years earlier, shown as a multiple (2.00x = doubled, "
+                       "0.50x = halved; the rankings workbook keeps it in %). The same calendar date two years back, "
                        "or the last close before it on a holiday. A stock listed less than two years ago uses its first "
                        "close; with under about six months of history it is blank. Prices are not adjusted for splits or "
                        "bonuses, so an amber / warning-marked value had a one-day move of -25% or worse (or 2x or better) "
@@ -418,6 +419,11 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
                                     "alpha, maximum drawdown and the 50-day average of the portfolio value."],
             ["Co-relation Matrix", "How closely your holdings move together: full-year correlation (252 days) below "
                                    "the diagonal, and the last 60 days above it, coloured by how much it changed."],
+            ["Tracker (webapp only)", "Stocks you follow from a given day without buying them, e.g. a top-N name "
+                                      "with no free slot. Started with Track on Full Rankings, which records the price "
+                                      "and that stock's Full Rankings row; Stop freezes the result. Compares the stock "
+                                      "with NIFTY 500 and with your lowest-ranked holding at the start. Not part of the "
+                                      "portfolio: it never affects NAV, allocation or any live figure."],
             ["Description", "This page."],
         ]},
         {"type": "p", "text": "**Row colours in Full Rankings:** green = ranked inside the regime's target number of "

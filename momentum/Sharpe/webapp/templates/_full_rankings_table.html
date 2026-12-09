@@ -10,7 +10,7 @@
 {% endif %}
 <table class="data-table">
   <thead>
-    <tr><th>Ticker</th>{% for h in headers %}<th>{{ h }}</th>{% endfor %}{% if blocked.n_blocked %}<th>Blocked</th>{% endif %}</tr>
+    <tr><th>Ticker</th>{% for h in headers %}<th>{{ h }}</th>{% endfor %}{% if blocked.n_blocked %}<th>Blocked</th>{% endif %}<th></th></tr>
   </thead>
   <tbody>
     {% for row in rows %}
@@ -18,6 +18,8 @@
       <td>{{ row.ticker }}</td>
       {% for value in row.cells %}<td{% if row.titles[loop.index0] %} title="{{ row.titles[loop.index0] }}"{% endif %}>{{ value }}</td>{% endfor %}
       {% if blocked.n_blocked %}<td>{{ row.blocked }}</td>{% endif %}
+      <td><a class="btn-track" href="{{ url_for('tracker.new', ticker=row.ticker) }}"
+             title="Follow {{ row.ticker }} from today without buying it (Tracker tab)">Track</a></td>
     </tr>
     {% endfor %}
   </tbody>
@@ -44,7 +46,7 @@
 <p class="caption">% From ATH is not shown: no PCT_FROM_ATH column found in this universe's rankings workbook (run Sharpe.py).</p>
 {% endif %}
 {% if ret2y_available %}
-<p class="caption">2Y Ret = last close vs the close 2 years earlier, in % (the first close if listed less than 2 years ago; blank under
+<p class="caption">2Y Ret = last close &divide; the close 2 years earlier, as a multiple (2.00x = doubled, 0.50x = halved; the first close if listed less than 2 years ago; blank under
   ~6 months of history). Read from the same workbook ({{ ret2y_generated }}); {{ ret2y_coverage }} tickers have one.
   &#9888; = a one-day move of &minus;25% or worse (or 2&times; or better) lies inside the window, so the figure may be a split/bonus
   rather than a real return &mdash; prices are not adjusted ({{ ret2y_flagged }} flagged; hover for the move). Display only.</p>

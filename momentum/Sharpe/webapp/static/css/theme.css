@@ -42,7 +42,7 @@ body {
 }
 input, select, textarea, button { font-family: inherit; }
 
-.app { width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px 32px 48px; }
+.app { width: 100%; max-width: 1440px; margin: 0 auto; padding: 24px 32px 48px; }
 
 /* ── Top bar ─────────────────────────────────────────────────────────────── */
 .topbar {
@@ -294,6 +294,11 @@ code { background: var(--surface2); border-radius: 4px; padding: 1px 5px; font-s
 .btn-buy { display: inline-block; background: var(--good); color: #fff; border: 1px solid var(--good);
   border-radius: var(--r-ctl); font-weight: 600; font-size: 12.5px; padding: 3px 14px; text-decoration: none; }
 .btn-buy:hover { background: #05603a; border-color: #05603a; color: #fff; }
+/* Per-row Track link on Full Rankings (starts following a stock on the Tracker tab). */
+.btn-track { display: inline-block; background: var(--surface); color: var(--accent); border: 1px solid var(--accent-line);
+  border-radius: var(--r-ctl); font-weight: 600; font-size: 12px; padding: 2px 10px; text-decoration: none; }
+.btn-track:hover { background: var(--accent-bg); border-color: var(--accent); }
+button.btn-sell { cursor: pointer; font-family: inherit; }
 
 .edit-panel {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);

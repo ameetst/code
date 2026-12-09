@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% set active_tab = "tracker" %}
+{% macro pctc(v) %}{% if v is none %}—{% else %}<span class="{{ 'value-pos' if v >= 0 else 'value-neg' }}">{{ "%+.1f"|format(v) }}%</span>{% endif %}{% endmacro %}
+{% block content %}
+<h2>Tracker</h2>
+<p class="caption">Stocks followed from a given day without buying them. Not part of the portfolio: they do not count in NAV,
+  allocation, holdings, Actions or any other live figure. Start tracking with the <strong>Track</strong> button on Full Rankings.</p>
+{% if error %}<div class="banner error">❌ {{ error }}</div>{% endif %}
+{% if success %}<div class="banner success">✅ {{ success }}</div>{% endif %}
+
+<h3>Open</h3>
+{% if not open_rows %}
+  <div class="banner info">Nothing is being tracked. Use <strong>Track</strong> on a Full Rankings row to start.</div>
+{% else %}
+<table class="data-table">
+  <thead>
+    <tr><th>Ticker</th><th>Started</th><th>Start Price</th><th>Current Price</th><th>Return</th><th>Days</th>
+        <th>Start Rank</th><th>Rank Now</th><th>NIFTY 500</th><th>vs NIFTY 500</th><th>Held Stock</th><th>Held Return</th>
+        <th>vs Held</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for r in open_rows %}
+    <tr>
+      <td><a href="{{ url_for('tracker.detail', entry_id=r.id) }}" title="{{ r.note or 'Open the start snapshot' }}">{{ r.ticker }}</a></td>
+      <td>{{ r.start_date }}</td>
+      <td title="Price source: {{ r.start_src }}">Rs {{ "{:,.2f}".format(r.start_price) }}</td>
+      <td>{{ "Rs {:,.2f}".format(r.end_price) if r.end_price is not none else "—" }}</td>
+      <td>{{ pctc(r.ret) }}</td><td>{{ r.days }}</td>
+      <td>{{ r.start_rank if r.start_rank is not none else "—" }}</td><td>{{ r.end_rank if r.end_rank is not none else "—" }}</td>
+      <td>{{ pctc(r.nifty_ret) }}</td><td>{{ pctc(r.nifty_gap) }}</td>
+      <td>{{ r.held_ticker or "—" }}</td><td>{{ pctc(r.held_ret) }}</td><td>{{ pctc(r.held_gap) }}</td>
+      <td>
+        <form method="post" action="{{ url_for('tracker.stop', entry_id=r.id) }}"
+              onsubmit="return confirm('Stop tracking {{ r.ticker }} at the current live price?');">
+          <button type="submit" class="btn-sell">Stop</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="caption">Current price is the last close ({{ data_date }}) or a live price from Refresh Live Market Prices. NIFTY 500 and the
+  held stock (your lowest-ranked holding when tracking started, i.e. the one a buy would have replaced) are measured close to close
+  over the same period. "vs" = tracked stock's return minus the other's, in percentage points. Click a ticker for the snapshot.</p>
+{% endif %}
+
+<h3>Closed</h3>
+{% if not closed_rows %}
+  <div class="banner info">No tracking has been stopped yet.</div>
+{% else %}
+<table class="data-table">
+  <thead>
+    <tr><th>Ticker</th><th>Started</th><th>Stopped</th><th>Days</th><th>Start Price</th><th>Stop Price</th><th>Return</th>
+        <th>Best</th><th>Worst</th><th>Max Drop</th><th>Start Rank</th><th>Stop Rank</th><th>NIFTY 500</th><th>vs NIFTY 500</th>
+        <th>Held Stock</th><th>Held Return</th><th>vs Held</th></tr>
+  </thead>
+  <tbody>
+    {% for r in closed_rows %}
+    <tr>
+      <td><a href="{{ url_for('tracker.detail', entry_id=r.id) }}" title="{{ r.note or 'Compare start and stop snapshots' }}">{{ r.ticker }}</a></td>
+      <td>{{ r.start_date }}</td><td>{{ r.end_date }}</td><td>{{ r.days }}</td>
+      <td>Rs {{ "{:,.2f}".format(r.start_price) }}</td>
+      <td>{{ "Rs {:,.2f}".format(r.end_price) if r.end_price is not none else "—" }}</td>
+      <td>{{ pctc(r.ret) }}</td><td>{{ pctc(r.best) }}</td><td>{{ pctc(r.worst) }}</td><td>{{ pctc(r.max_drop) }}</td>
+      <td>{{ r.start_rank if r.start_rank is not none else "—" }}</td><td>{{ r.end_rank if r.end_rank is not none else "—" }}</td>
+      <td>{{ pctc(r.nifty_ret) }}</td><td>{{ pctc(r.nifty_gap) }}</td>
+      <td>{{ r.held_ticker or "—" }}</td><td>{{ pctc(r.held_ret) }}</td><td>{{ pctc(r.held_gap) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="caption">Figures are frozen at Stop. Best / Worst / Max Drop come from the daily closes between start and stop, measured
+  from the start price (blank if no close was recorded in between).</p>
+{% endif %}
+{% endblock %}

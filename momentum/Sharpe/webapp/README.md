@@ -161,6 +161,13 @@ Done:
   opt-in shape as the dashboard's own button rather than fetching automatically).
 - **Dashboard status strip** — the **Regime Universe** tile shows `A / B`: stocks the regime score is measured on / all stocks
   in the universe, with the reason on hover (filtered universe, setting off, or fewer than 50 stocks passing).
+- **Tracker** (`/tracker`) — follow a stock from today without buying it. **Track** on a Full Rankings row opens a confirm
+  page; Start records the live price (Dhan, Yahoo Finance, else last close), that row's Full Rankings values, the regime
+  score, the NIFTY 500 close and the lowest-ranked holding (the one a buy would have replaced). Open entries show return,
+  rank now, and the gap to NIFTY 500 and to that holding; **Stop** freezes them with a second snapshot (start vs stop on
+  the detail page, plus best / worst / max drop from the daily closes). Stored only in `<UNIVERSE>_tracker.json`, which
+  nothing else reads, so tracked stocks never reach NAV, allocation, holdings, Actions, cash or correlation. Start/Stop
+  need write mode; a stock can be tracked again after it is stopped (one entry per period).
 - **Description** (`/description`) — the strategy explained (scoring, eligibility filters, regime score, position sizing, exit rules,
   Configuration reference, tab guide). The text lives in `Sharpe/strategy_description.py`, shared with both Streamlit dashboards;
   figures that depend on Configuration (capital, positions, thresholds, regime band) are filled in from the saved config.
@@ -173,6 +180,7 @@ Done:
   Hover a value for the ATH price and date; blank until Sharpe.py has backfilled that ticker.
   **2Y Ret** (last column, after Beta and before Blocked, sortable) is read the same way from the `RET_2Y` / `RET_2Y_NOTE`
   columns (`rankings.load_ret2y`, `ml.load_ret2y_from_workbook`); Sharpe.py computes it from `RET2Y_cache.json`.
+  It is displayed as a price multiple (`1 + RET_2Y/100`, two decimals, e.g. 26.17x; the workbook keeps %).
   A possible split/bonus in the window shows a warning sign and the note as the hover text.
   **Current holdings only** (checkbox, `?held=1`) keeps just the names in the trade log's open positions
   (`actions.current_holdings`); it combines with Eligibility / Sort / Search and, like search, ignores Show top N.
