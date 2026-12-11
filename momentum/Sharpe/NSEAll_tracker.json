@@ -3,11 +3,11 @@
     "id": "6bea56594419",
     "ticker": "KAPSTON",
     "status": "open",
-    "note": "",
+    "note": "Split 1:5 (ex 10-Dec-2026): start price adjusted from Rs 699.90 to Rs 139.98.",
     "start": {
       "date": "2026-12-09",
       "data_date": "2026-12-08",
-      "price": 699.9,
+      "price": 139.98,
       "price_src": "Dhan",
       "rank": 12,
       "regime_score": 0.499,

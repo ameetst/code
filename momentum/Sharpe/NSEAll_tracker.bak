@@ -142,5 +142,77 @@
       "start_close": 424.15
     },
     "stop": null
+  },
+  {
+    "id": "019e4b55f6a6",
+    "ticker": "MBAPL",
+    "status": "open",
+    "note": "",
+    "start": {
+      "date": "2026-12-09",
+      "data_date": "2026-12-08",
+      "price": 193.47,
+      "price_src": "Dhan",
+      "rank": 18,
+      "regime_score": 0.499,
+      "dynamic_n": 21,
+      "nifty_close": 24287.6,
+      "snapshot": [
+        [
+          "Rank",
+          "18"
+        ],
+        [
+          "Series",
+          "EQ"
+        ],
+        [
+          "Composite",
+          "3.047"
+        ],
+        [
+          "Sharpe 12/6/3M",
+          "2.988"
+        ],
+        [
+          "Res Mom",
+          "1.992"
+        ],
+        [
+          "Clenow Score",
+          "51.1"
+        ],
+        [
+          "% From 52H",
+          "-2.6"
+        ],
+        [
+          "% From ATH",
+          "-2.1"
+        ],
+        [
+          "Rel 52H DD",
+          "-2.2"
+        ],
+        [
+          "Beta",
+          "0.82"
+        ],
+        [
+          "2Y Ret",
+          "4.38x"
+        ],
+        [
+          "Blocked",
+          "\u2014"
+        ]
+      ]
+    },
+    "held": {
+      "ticker": "SSWL",
+      "rank": null,
+      "start_close": 424.15
+    },
+    "stop": null
   }
 ]
