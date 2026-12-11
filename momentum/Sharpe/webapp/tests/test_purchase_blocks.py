@@ -24,7 +24,7 @@ def _universe():
         index=tickers)                                    # CIRC's last close is NaN -> falls back to d1
     result = pd.DataFrame({
         "RANK": range(1, len(tickers) + 1),
-        "TURNOVER_12M": [5, 5, 5, 5, 5, 0.2, 5, 5], "TURNOVER_6M": [5, 5, 5, 5, 5, 0.3, 5, 5],
+        "TURNOVER_12M": [5, 5, 5, 5, 5, 0.2, 5, 5], "TURNOVER_6M": [5, 5, 5, 5, 5, 3.0, 5, 5],   # ILLIQ: 6M passes, must not rescue it
         "SERIES": ["EQ", "EQ", "EQ", "EQ", "EQ", "EQ", "BE", "EQ"],
         "TOTAL_CIRCUIT_HITS": [0, 0, 0, 0, 0, 0, 0, 30],
     }, index=tickers)
@@ -50,7 +50,7 @@ def test_compute_purchase_blocks_reasons(tmp_path):
     assert blocks["SMALL"] == "Min Market Cap: Rs 300 Cr < Rs 1,000 Cr"
     assert blocks["NOCAP"] == "Min Market Cap: not in STOCKDB.csv"
     assert blocks["ZEROCAP"] == ""                               # exactly 0 is "unknown", not a fail
-    assert blocks["ILLIQ"] == "MDTV: Rs 0.30 Cr < Rs 1.00 Cr"
+    assert blocks["ILLIQ"] == "MDTV: Rs 0.20 Cr < Rs 1.00 Cr"
     assert blocks["BEE"] == "Series BE (EQ only)"
     assert blocks["CIRC"] == "Circuit hits 30 >= 20"
 
@@ -90,10 +90,21 @@ def test_full_rankings_greys_out_blocked_rows_with_reason():
     assert by_ticker["B"]["row_class"] == "row-blocked"
     assert by_ticker["B"]["blocked"] == "Min CMP: Rs 63.00 < Rs 100"
     assert by_ticker["E"]["row_class"] == "row-blocked"       # unranked but config-blocked
-    assert by_ticker["A"]["row_class"] == "row-regime" and by_ticker["A"]["blocked"] == ""
+    assert by_ticker["A"]["row_class"] == "" and by_ticker["A"]["blocked"] == ""   # top N, not held: no highlight
 
     summary = rankings.blocked_breakdown(rows)
     assert summary == {"n_blocked": 2, "n_shown": 5, "by_reason": [("Min CMP", 1), ("MDTV", 1)]}
+
+
+def test_full_rankings_highlights_only_current_holdings():
+    bundle = _bundle(["", "Min CMP: Rs 63.00 < Rs 100", "", "", ""])
+    rows = rankings.full_rankings_rows(bundle, "All", "RANK", 10, -20, holdings={"B", "D"})
+    classes = {r["ticker"]: r["row_class"] for r in rows}
+    # held rows are green even when blocked from new purchase (B); the top-ranked A and C are not
+    assert classes == {"A": "", "B": "row-held", "C": "", "D": "row-held", "E": ""}
+    # a holding in Rel 52H DD breach keeps the red warning
+    rows = rankings.full_rankings_rows(bundle, "All", "RANK", 10, 5, holdings={"D"})
+    assert {r["ticker"]: r["row_class"] for r in rows}["D"] == "row-breach"
 
 
 # ── live data ─────────────────────────────────────────────────────────────────

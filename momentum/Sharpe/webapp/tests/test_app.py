@@ -66,7 +66,7 @@ def test_full_rankings_page_and_table(client):
     assert r.status_code == 200
     html = r.data.decode()
     assert html.count("<tr") - 1 == 20  # header row + 20 body rows
-    assert "Universe:" in html and "Regime N (green rows):" in html
+    assert "Universe:" in html and "Current holdings (green rows" in html
     # eligibility filter actually filters
     dq_html = client.get("/rankings/full/table?eligibility=Disqualified only&top_n=500").data.decode()
     dq_ranks = re.findall(r"<td>(\d+)</td>", dq_html)

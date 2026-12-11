@@ -56,11 +56,9 @@ def adtv_pass_counts(bundle: rankings.Bundle, min_turnover_cr: float) -> dict | 
     result = bundle.result
     if "TURNOVER_12M" not in result.columns:
         return None
-    turnover_6m = result["TURNOVER_6M"] if "TURNOVER_6M" in result.columns else result["TURNOVER_12M"] * 0
     return {
         "total": len(result),
         "pass_12m": int((result["TURNOVER_12M"] >= min_turnover_cr).sum()),
-        "pass_6m": int((turnover_6m >= min_turnover_cr).sum()),
     }
 
 
@@ -140,7 +138,7 @@ def strategy_params(cfg: dict, universe: str) -> dict:
         "Hold Lock": "28 days",
         "52H Filter": ">= -25%",
         "Rel 52H DD Exit": f"< {float(cfg['rel_dd_breach_threshold']):.0f}% (respects hold lock)",
-        "MDTV Filter": f">= {cfg['min_turnover']} Cr (12M or 6M median)",
+        "MDTV Filter": f">= {cfg['min_turnover']} Cr (12M median)",
         "Min CMP Filter": (f">= Rs {cfg['min_cmp']:.0f} (new entries only, holdings unaffected)"
                            if cfg.get("min_cmp") else "Disabled"),
         "Min Market Cap Filter": (f">= Rs {cfg['min_market_cap']:.0f} Cr (new entries only, holdings unaffected)"

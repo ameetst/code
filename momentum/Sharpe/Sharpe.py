@@ -118,7 +118,7 @@ _parser.add_argument("--no-ret2y-fetch", action="store_true",
                      help="Do not call Dhan to backfill the 2-years-ago prices for the 2Y return; use "
                           "RET2Y_cache.json as it stands (tickers without a cached entry get a blank 2Y return)")
 _parser.add_argument("--min-turnover", type=float, default=1.0,
-                     help="Minimum median daily turnover in Rs Cr (default: 1.0)")
+                     help="Minimum 12-month median daily turnover in Rs Cr (default: 1.0)")
 _parser.add_argument("--min-cmp", type=float, default=None,
                      help="Minimum current market price in Rs for NEW entries; "
                           "0 disables (default: saved config)")
@@ -313,8 +313,8 @@ volume_df = ml.load_volume(FILE)
 if volume_df is not None:
     print(f"  VOLUME sheet loaded: {len(volume_df)} tickers")
     turnover_df = ml.compute_turnover(prices_df, volume_df, stock_tickers)
-    print(f"  Turnover computed for {turnover_df['TURNOVER_12M'].notna().sum()} (12M) / "
-          f"{turnover_df['TURNOVER_6M'].notna().sum()} (6M) tickers")
+    print(f"  Turnover computed for {turnover_df['TURNOVER_12M'].notna().sum()} tickers "
+          f"(the MDTV filter uses the 12M median)")
 else:
     print("  ⚠  No VOLUME sheet found — MDTV filter will be skipped.")
     print("    Run: python update_stock_price.py {universe} to generate volume data.")

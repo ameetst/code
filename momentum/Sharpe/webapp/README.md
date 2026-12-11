@@ -178,10 +178,12 @@ Done:
   `ATH` / `ATH_DATE` / `PCT_FROM_ATH` columns of the rankings workbook's CALCS sheet (`rankings.load_ath`,
   `ml.load_ath_from_workbook`); Sharpe.py computes them from the full Dhan close history cached in `ATH_cache.json`.
   Hover a value for the ATH price and date; blank until Sharpe.py has backfilled that ticker.
-  **2Y Ret** (last column, after Beta and before Blocked, sortable) is read the same way from the `RET_2Y` / `RET_2Y_NOTE`
+  **2Y Ret** (after Beta, sortable) is read the same way from the `RET_2Y` / `RET_2Y_NOTE`
   columns (`rankings.load_ret2y`, `ml.load_ret2y_from_workbook`); Sharpe.py computes it from `RET2Y_cache.json`.
   It is displayed as a price multiple (`1 + RET_2Y/100`, two decimals, e.g. 26.17x; the workbook keeps %).
   A possible split/bonus in the window shows a warning sign and the note as the hover text.
+  **MDTV 12M (Cr)** (after 2Y Ret, before Blocked, sortable) is `TURNOVER_12M` from the ranking result
+  (`ml.compute_turnover`: median close x volume over 252 days, Rs crore); hidden without a VOLUME sheet.
   **Current holdings only** (checkbox, `?held=1`) keeps just the names in the trade log's open positions
   (`actions.current_holdings`); it combines with Eligibility / Sort / Search and, like search, ignores Show top N.
 - **Performance Tracker** — NAV/alpha/drawdown metric cards, the equity curve (same hover

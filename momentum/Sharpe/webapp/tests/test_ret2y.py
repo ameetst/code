@@ -260,12 +260,12 @@ def _frame(values, notes=None):
                         index=list(values))
 
 
-def test_column_is_last_after_beta_and_only_when_available(bundle_cfg):
+def test_column_follows_beta_and_only_when_available(bundle_cfg):
     bundle, _ = bundle_cfg
     base = rankings.full_display_columns(bundle)
     assert "RET_2Y" not in base and "RET_2Y" not in rankings.sort_options()
     cols = rankings.full_display_columns(bundle, ret2y=_frame({"X": 1.0}))
-    assert cols[-1] == "RET_2Y" and cols[-2] == "BETA" and cols[:-1] == base
+    assert cols[cols.index("RET_2Y") - 1] == "BETA" and [c for c in cols if c != "RET_2Y"] == base
     assert rankings.sort_options(ret2y=_frame({"X": 1.0}))[-1] == "RET_2Y"
 
 
@@ -290,7 +290,7 @@ def test_http_table_header_order_and_note(monkeypatch):
     html = create_app().test_client().get("/rankings/full/table?top_n=10").data.decode()
     heads = re.findall(r"<th[^>]*>(.*?)</th>", html)
     assert heads.index("2Y Ret") == heads.index("Beta") + 1
-    assert heads.index("2Y Ret") == len(heads) - 1 or heads[heads.index("2Y Ret") + 1] in ("Blocked", "")   # "" = the Track column
+    assert heads[heads.index("2Y Ret") + 1] in ("MDTV 12M (Cr)", "Blocked", "")   # "" = the Track column
     assert "2Y Ret = last close &divide; the close 2 years earlier, as a multiple" in html
 
 

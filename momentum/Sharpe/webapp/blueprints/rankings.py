@@ -181,7 +181,7 @@ def full_page():
         total=total,
         default_top_n=min(_FULL_DEFAULT_TOP_N, total),
         eligibility_options=rankings.ELIGIBILITY_OPTIONS,
-        sort_options=rankings.sort_options(clenow, ath, ret2y),
+        sort_options=rankings.sort_options(clenow, ath, ret2y, mdtv="TURNOVER_12M" in bundle.result.columns),
     )
 
 
@@ -203,9 +203,10 @@ def full_table_partial():
     ath, ath_generated = rankings.load_ath(cfg)
     ret2y, ret2y_generated = rankings.load_ret2y(cfg)
     held_only = request.args.get("held") == "1"
-    held = set(actions.current_holdings(config_store.universe_name(config_store.resolve_file(cfg)))) if held_only else None
+    holdings = set(actions.current_holdings(config_store.universe_name(config_store.resolve_file(cfg))))
+    held = holdings if held_only else None
     rows = rankings.full_rankings_rows(bundle, eligibility, sort_col, top_n, rel_dd_breach_threshold,
-                                        search=search, clenow=clenow, ath=ath, held=held, ret2y=ret2y)
+                                        search=search, clenow=clenow, ath=ath, held=held, ret2y=ret2y, holdings=holdings)
     return render_template(
         "_full_rankings_table.html",
         headers=[rankings.FULL_COLUMN_LABELS.get(c, c) for c in rankings.full_display_columns(bundle, clenow, ath, ret2y)],
@@ -217,7 +218,9 @@ def full_table_partial():
         ret2y_coverage=int(ret2y["RET_2Y"].notna().sum()) if ret2y is not None else 0,
         ret2y_flagged=int((ret2y["RET_2Y_NOTE"] != "").sum()) if ret2y is not None else 0,
         ret2y_generated=ret2y_generated.strftime("%d-%b-%y %H:%M") if ret2y_generated else None,
+        mdtv_available="TURNOVER_12M" in bundle.result.columns,
         rows=rows,
+        holdings_count=len(holdings),
         blocked=rankings.blocked_breakdown(rows),
         summary=rankings.full_rankings_summary(bundle, rel_dd_breach_threshold),
         rel_dd_breach_threshold=rel_dd_breach_threshold,

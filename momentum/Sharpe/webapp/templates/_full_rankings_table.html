@@ -53,10 +53,17 @@
 {% else %}
 <p class="caption">2Y Ret is not shown: no RET_2Y column found in this universe's rankings workbook (run Sharpe.py).</p>
 {% endif %}
+{% if mdtv_available %}
+<p class="caption">MDTV 12M (Cr) = median daily traded value (close &times; volume) in Rs crore over the last 252 trading days
+  (all days available if fewer; blank under 20). This is the figure the MDTV filter uses.</p>
+{% else %}
+<p class="caption">MDTV 12M (Cr) is not shown: the price workbook has no VOLUME sheet.</p>
+{% endif %}
 <p class="caption">
   Universe: {{ summary.universe_count }} &nbsp;|&nbsp;
   Eligible: {{ summary.eligible_count }} &nbsp;|&nbsp;
   Disqualified: {{ summary.disqualified_count }} &nbsp;|&nbsp;
   Rel_52H_DD &lt; {{ "%.0f"|format(rel_dd_breach_threshold) }}%: {{ summary.breach_count }} &nbsp;|&nbsp;
-  Regime N (green rows): {{ summary.dynamic_n }}
+  Regime N: {{ summary.dynamic_n }} &nbsp;|&nbsp;
+  Current holdings (green rows; red if in Rel 52H DD breach): {{ holdings_count }}
 </p>

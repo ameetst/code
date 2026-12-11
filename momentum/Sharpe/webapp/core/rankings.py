@@ -223,6 +223,7 @@ FULL_COLUMN_LABELS = {
     "RES_MOM": "Res Mom", "CLENOW_SCORE": "Clenow Score",
     "PCT_FROM_52H": "% From 52H", "PCT_FROM_ATH": "% From ATH", "REL_52H_DD": "Rel 52H DD", "BETA": "Beta",
     "RET_2Y": "2Y Ret",
+    "TURNOVER_12M": "MDTV 12M (Cr)",
 }
 SORT_OPTIONS = ["RANK", "COMPOSITE", "RES_MOM", "PCT_FROM_52H", "REL_52H_DD"]
 ELIGIBILITY_OPTIONS = ["All", "Eligible only", "Disqualified only"]
@@ -266,10 +267,12 @@ def full_display_columns(bundle: Bundle, clenow=None, ath=None, ret2y=None) -> l
         cols.insert(cols.index("PCT_FROM_52H") + 1, "PCT_FROM_ATH")   # right after % From 52H
     if ret2y is not None:
         cols.append("RET_2Y")   # after Beta (the last base column), before the Blocked column the template adds
+    if "TURNOVER_12M" in bundle.result.columns:   # only when the price workbook has a VOLUME sheet
+        cols.append("TURNOVER_12M")   # median daily traded value over 12 months, Rs crore
     return cols
 
 
-def sort_options(clenow=None, ath=None, ret2y=None) -> list[str]:
+def sort_options(clenow=None, ath=None, ret2y=None, mdtv: bool = False) -> list[str]:
     opts = list(SORT_OPTIONS)
     if clenow is not None:
         opts.insert(opts.index("RES_MOM") + 1, "CLENOW_SCORE")
@@ -277,6 +280,8 @@ def sort_options(clenow=None, ath=None, ret2y=None) -> list[str]:
         opts.insert(opts.index("PCT_FROM_52H") + 1, "PCT_FROM_ATH")
     if ret2y is not None:
         opts.append("RET_2Y")
+    if mdtv:
+        opts.append("TURNOVER_12M")
     return opts
 
 
@@ -305,10 +310,11 @@ def ret2y_note(ret2y, ticker) -> str:
 
 def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
                         top_n: int, rel_dd_breach_threshold: float, search: str = "",
-                        clenow=None, ath=None, held=None, ret2y=None) -> list[dict]:
+                        clenow=None, ath=None, held=None, ret2y=None, holdings=None) -> list[dict]:
     """With a non-empty `search`, rows are the tickers CONTAINING any search term (case-insensitive),
     taken from the whole universe: `top_n` is not applied, so a name outside the top N is still found.
-    `held` (a set of tickers, or None for no filter) keeps only those names; it too ignores `top_n`."""
+    `held` (a set of tickers, or None for no filter) keeps only those names; it too ignores `top_n`.
+    `holdings` (the tickers held now) are highlighted; it filters nothing."""
     cols = full_display_columns(bundle, clenow, ath, ret2y)
     df = bundle.result[[c for c in cols if c not in _WORKBOOK_COLS]].copy()
     df.index.name = "TICKER"
@@ -326,7 +332,7 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
     elif eligibility == "Disqualified only":
         df = df[df["PCT_FROM_52H"] < ELIGIBLE_52H_FLOOR]
 
-    if sort_col not in sort_options(clenow, ath, ret2y) or sort_col not in df.columns:
+    if sort_col not in sort_options(clenow, ath, ret2y, "TURNOVER_12M" in cols) or sort_col not in df.columns:
         sort_col = "RANK"
     if held is not None:
         df = df[df["TICKER"].isin(held)]
@@ -336,7 +342,6 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
     if not terms and held is None:
         df = df.head(top_n)
 
-    dynamic_n = int(bundle.regime_detail["dynamic_n"])
     blocks = bundle.purchase_block
     rows = []
     for _, r in df.iterrows():
@@ -344,14 +349,15 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
         pct52h = finite(r.get("PCT_FROM_52H"))
         rel_dd = finite(r.get("REL_52H_DD"))
         blocked = blocks.get(r["TICKER"], "") if blocks is not None else ""
-        if blocked:
+        breach = rel_dd is not None and rel_dd < rel_dd_breach_threshold
+        if holdings is not None and r["TICKER"] in holdings:
+            row_class = "row-breach" if breach else "row-held"   # a holding in breach keeps the red warning
+        elif blocked:
             row_class = "row-blocked"  # greyed out: the current Configuration blocks buying it
         elif pct52h is not None and pct52h < ELIGIBLE_52H_FLOOR:
             row_class = "row-disqualified"
-        elif rel_dd is not None and rel_dd < rel_dd_breach_threshold:
+        elif breach:
             row_class = "row-breach"
-        elif rank is not None and rank <= dynamic_n:
-            row_class = "row-regime"
         else:
             row_class = ""
 
@@ -374,6 +380,8 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
                 elif c == "RET_2Y":
                     # a possible split/bonus in the window: mark the figure (the note is the tooltip)
                     cells.append(f"{fv:.2f}x ⚠" if titles[-1] else f"{fv:.2f}x")
+                elif c == "TURNOVER_12M":
+                    cells.append(f"{fv:,.2f}")
                 elif c in _ONE_DECIMAL_COLS:
                     cells.append(f"{fv:.1f}")
                 elif c in _TWO_DECIMAL_COLS:

@@ -202,6 +202,9 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
                        "close; with under about six months of history it is blank. Prices are not adjusted for splits or "
                        "bonuses, so an amber / warning-marked value had a one-day move of -25% or worse (or 2x or better) "
                        "inside the window and may reflect a corporate action rather than a real return."],
+            ["MDTV 12M (Cr)", "Median daily traded value (close x volume) in Rs crore over the last 252 trading days. "
+                              "Blank with under 20 days of data. Unlike the others in this table, the same figure also "
+                              "feeds the Liquidity (MDTV) filter below."],
         ]},
     ]})
 
@@ -213,8 +216,8 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
             ["Near the 52-week high", f"Last close within {abs(fixed['floor'])}% of the 52-week high "
                                      f"(`% From 52H` >= {fixed['floor']})", "Fixed"],
             ["Liquidity (MDTV)", "Median daily turnover (close x volume, in Rs crore) at or above the minimum over "
-                                 "EITHER the last 252 or the last 126 days. The either-or test lets recent listings "
-                                 "qualify. Skipped if the data has no volume sheet.",
+                                 "the last 252 days (all days available for a newer listing, at least 20). Skipped "
+                                 "if the data has no volume sheet.",
              "0 (off)" if min_to <= 0 else f"Rs {_g(min_to)} crore"],
             ["Series EQ only", "Only NSE's regular EQ series; trade-for-trade and other series are excluded. A stock "
                                "missing from `STOCKDB.csv` counts as EQ.", _on_off(c["eq_series_filter"])],
@@ -376,7 +379,7 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
             ["Max positions", "Target number of positions at or above the full-size score. Also fixes the position "
                               "cap.", str(max_n)],
             ["Max position size", "Derived: capital / max positions.", f"{inr(max_pos)} ({max_pos_pct:.1f}%)"],
-            ["Min median daily turnover", "Liquidity filter in Rs crore (12-month or 6-month median).",
+            ["Min median daily turnover", "Liquidity filter in Rs crore (12-month median).",
              "Off" if min_to <= 0 else _g(min_to)],
             ["Min current price", "Entry-only filter in rupees. 0 turns it off.", "Off" if min_cmp <= 0 else _g(min_cmp)],
             ["Min market cap", "Entry-only filter in Rs crore. 0 turns it off.", "Off" if min_mcap <= 0 else _g(min_mcap)],

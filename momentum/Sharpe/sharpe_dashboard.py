@@ -647,7 +647,7 @@ params = {
         "Hold Lock":        "28 days",
         "52H Filter":       ">= -25%",
         "Rel 52H DD Exit":  f"< {rel_dd_breach_threshold:.0f}% (respects hold lock)",
-        "MDTV Filter":      f">= {min_turnover_cr} Cr (12M or 6M median)",
+        "MDTV Filter":      f">= {min_turnover_cr} Cr (12M median)",
         "Min CMP Filter":   f">= Rs {min_cmp:.0f} (new entries only, holdings unaffected)" if min_cmp else "Disabled",
         "Min Market Cap Filter": f">= Rs {min_market_cap:.0f} Cr (new entries only, holdings unaffected)" if min_market_cap else "Disabled",
         "Series EQ Filter": "Enabled" if eq_series_filter else "Disabled",
@@ -1948,7 +1948,8 @@ with tab_calcs:
                                  + ["PCT_FROM_52H"]
                                  + (["PCT_FROM_ATH"] if _ath is not None else [])
                                  + ["REL_52H_DD"]
-                                 + (["2Y Ret"] if _ret2y is not None else []))
+                                 + (["2Y Ret"] if _ret2y is not None else [])
+                                 + (["MDTV 12M (Cr)"] if "TURNOVER_12M" in result.columns else []))
     with fc4:
         st.text_input("Search ticker", key="full_rank_search", placeholder="e.g. SBC, HFCL",
                       help="Case-insensitive, partial match; separate several with commas or spaces. "
@@ -1971,6 +1972,8 @@ with tab_calcs:
     if _ret2y is not None:    # after BETA (the last display column), before the Blocked column
         # shown as a price multiple (last close / close 2 years earlier): +100% -> 2.00x. The workbook keeps %.
         calcs_df["2Y Ret"] = 1.0 + _ret2y["RET_2Y"].reindex(calcs_df.index) / 100.0
+    if "TURNOVER_12M" in result.columns:   # median daily traded value over 12 months, Rs crore
+        calcs_df["MDTV 12M (Cr)"] = result["TURNOVER_12M"].reindex(calcs_df.index)
     _ret2y_flagged = ({t for t, n in _ret2y["RET_2Y_NOTE"].items() if n} if _ret2y is not None else set())
     calcs_df.index.name = "TICKER"
     calcs_df = calcs_df.reset_index()
@@ -2007,18 +2010,18 @@ with tab_calcs:
     if "CLENOW_SCORE" in fmt: fmt["CLENOW_SCORE"] = "{:.1f}"
     if "BETA" in fmt: fmt["BETA"] = "{:.2f}"
     if "2Y Ret" in fmt: fmt["2Y Ret"] = "{:.2f}x"
+    if "MDTV 12M (Cr)" in fmt: fmt["MDTV 12M (Cr)"] = "{:,.2f}"
 
     def _style_calcs_base(row):
+        _breach = pd.notna(row.get("REL_52H_DD")) and row["REL_52H_DD"] < rel_dd_breach_threshold
+        if row.get("TICKER") in _held_names:   # current holdings: green, or red when in Rel 52H DD breach
+            return [("background-color:#FCE8E6;" if _breach else "background-color:#E8F5E9;")] * len(row)
         if row.get("Blocked"):
             return ["background-color:#EEEEEE; color:#9E9E9E;"] * len(row)
         if pd.notna(row.get("PCT_FROM_52H")) and row["PCT_FROM_52H"] < -25:
             return ["background-color:#FFF8F8; color:#B0B0B0;"] * len(row)
-        if pd.notna(row.get("REL_52H_DD")) and row["REL_52H_DD"] < rel_dd_breach_threshold:
+        if _breach:
             return ["background-color:#FCE8E6;"] * len(row)
-        try:
-            if pd.notna(row.get("RANK")) and int(row["RANK"]) <= dynamic_n:
-                return ["background-color:#E8F5E9;"] * len(row)
-        except (ValueError, TypeError): pass
         return [""] * len(row)
 
     def style_calcs(row):
@@ -2078,6 +2081,13 @@ with tab_calcs:
         st.caption("2Y Ret is not shown: no RET_2Y column found in this universe's "
                    "rankings workbook (run Sharpe.py).")
 
+    if "TURNOVER_12M" in result.columns:
+        st.caption("MDTV 12M (Cr) = median daily traded value (close × volume) in Rs crore over the last 252 "
+                   "trading days (all days available if fewer; blank under 20). This is the figure the MDTV "
+                   "filter uses.")
+    else:
+        st.caption("MDTV 12M (Cr) is not shown: the price workbook has no VOLUME sheet.")
+
     if _n_blocked:
         _blk = calcs_df["Blocked"]
         _blk_counts = {
@@ -2094,7 +2104,8 @@ with tab_calcs:
         f"Eligible: {(result['PCT_FROM_52H'] >= -25).sum()}  |  "
         f"Disqualified: {(result['PCT_FROM_52H'] < -25).sum()}  |  "
         f"Rel_52H_DD < {rel_dd_breach_threshold:.0f}%: {(result['REL_52H_DD'] < rel_dd_breach_threshold).sum()}  |  "
-        f"Regime N (green rows): {dynamic_n}")
+        f"Regime N: {dynamic_n}  |  "
+        f"Current holdings (green rows; red if in Rel 52H DD breach): {len(_held_names)}")
 
 # ── TAB 6: CONFIGURATION ─────────────────────────────────────────────────────
 with tab_config:
@@ -2128,15 +2139,13 @@ with tab_config:
                     min_value=0.0, max_value=10.0, step=0.25, format="%.2f",
                     key="cfg_min_turnover",
                     help="Stocks must have median daily turnover (price × volume) "
-                         "above this threshold in EITHER the 12M or 6M window to be eligible. "
+                         "at or above this threshold over the last 12 months to be eligible. "
                          "Set to 0 to disable.")
 
     if volume_df is not None:
         _n_pass_12m = int((result.get("TURNOVER_12M", pd.Series(dtype=float)) >= min_turnover_cr).sum())
-        _n_pass_6m  = int((result.get("TURNOVER_6M",  pd.Series(dtype=float)) >= min_turnover_cr).sum())
         _n_total    = len(result)
-        st.caption(f"✅ Volume data available | 12M pass: {_n_pass_12m}/{_n_total} | "
-                   f"6M pass: {_n_pass_6m}/{_n_total}")
+        st.caption(f"✅ Volume data available | 12M pass: {_n_pass_12m}/{_n_total}")
     else:
         st.caption("⚠️ No VOLUME sheet in data file — MDTV filter inactive. "
                    "Run `update_stock_price.py` with latest version to add volume data.")

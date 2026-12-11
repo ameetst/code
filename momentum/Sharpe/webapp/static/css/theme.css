@@ -158,7 +158,8 @@ h3 { color: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: -.3px
 .data-table tr.row-blocked td { background: var(--surface2); color: var(--faint); }
 .data-table tr.row-disqualified td { background: var(--surface); color: var(--faint); }
 .data-table tr.row-breach td { background: var(--bad-bg); color: var(--bad); }
-.data-table tr.row-regime td { background: var(--good-bg); color: var(--good); }
+.data-table tr.row-regime td,
+.data-table tr.row-held td { background: var(--good-bg); color: var(--good); }
 .data-table tr.row-sell-immediate td { background: var(--bad-bg); color: var(--bad); font-weight: 700; }
 .data-table tr.row-sell td { background: var(--warn-bg); color: var(--warn); }
 .data-table tr.row-locked td { background: var(--warn-bg); }

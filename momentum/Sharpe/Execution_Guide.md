@@ -255,14 +255,14 @@ WHAT THE SCRIPT COMPUTES (in order)
              over the trailing 12M (252d) and 6M (126d) windows.
              Turnover values are expressed in ₹ Crores (÷ 1e7).
 
-   Eligibility : EITHER 12M median turnover >= threshold
-                 OR     6M median turnover >= threshold
-                 (lenient — supports newly listed stocks with <12M history)
+   Eligibility : 12M median turnover >= threshold
+                 (a newer listing uses all the days it has, at least 20;
+                 the 6M median is reported but does not affect eligibility)
 
    Default threshold : ₹ 1 Crore (configurable via --min-turnover flag or
                        dashboard Configuration tab)
 
-   Stocks failing BOTH windows receive no RANK (NaN) and are excluded from
+   Stocks failing it receive no RANK (NaN) and are excluded from
    the portfolio — same treatment as the 52H filter.
 
    Combined eligibility : PCT_FROM_52H >= -25  AND  ADTV_ELIGIBLE

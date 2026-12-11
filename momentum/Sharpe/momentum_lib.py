@@ -1896,9 +1896,8 @@ def compute_universe_rankings(
     if volume_df is not None:
         turnover_df = compute_turnover(prices_df, volume_df, stock_tickers)
         result = result.join(turnover_df)
-        adtv_12m_ok = result["TURNOVER_12M"] >= min_turnover_cr
-        adtv_6m_ok  = result["TURNOVER_6M"]  >= min_turnover_cr
-        adtv_ok     = (adtv_12m_ok | adtv_6m_ok).fillna(False)
+        # 12-month median only; TURNOVER_6M is still computed (and kept in the result) but gates nothing
+        adtv_ok = (result["TURNOVER_12M"] >= min_turnover_cr).fillna(False)
         result["ADTV_ELIGIBLE"] = adtv_ok
     else:
         adtv_ok = pd.Series(True, index=result.index)
@@ -2122,14 +2121,11 @@ def compute_purchase_blocks(
                     f"Min Market Cap: Rs {r / 1e7:,.0f} Cr < Rs {min_market_cap:,.0f} Cr")
 
     if "TURNOVER_12M" in result.columns:
-        t12 = result["TURNOVER_12M"]
-        t6 = result["TURNOVER_6M"] if "TURNOVER_6M" in result.columns else t12
-        for t in idx:
-            vals = [v for v in (t12[t], t6[t]) if pd.notna(v)]
-            if not any(v >= min_turnover_cr for v in vals):
-                reasons[t].append(
-                    "MDTV: no turnover data" if not vals
-                    else f"MDTV: Rs {max(vals):,.2f} Cr < Rs {min_turnover_cr:,.2f} Cr")
+        for t, v in result["TURNOVER_12M"].items():   # same rule as the ranking gate: 12M median only
+            if pd.isna(v):
+                reasons[t].append("MDTV: no turnover data")
+            elif v < min_turnover_cr:
+                reasons[t].append(f"MDTV: Rs {v:,.2f} Cr < Rs {min_turnover_cr:,.2f} Cr")
 
     if eq_series_filter and "SERIES" in result.columns:
         for t, s in result["SERIES"].items():
