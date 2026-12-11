@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template
 
+import momentum_lib as ml
 from webapp.core import config_store, performance
 
 bp = Blueprint("performance", __name__)
@@ -15,6 +16,8 @@ def index():
         "performance.html",
         universe=universe,
         view=view,
+        metric_rows=ml.performance_metric_rows(equity_data) if view else [],
+        metrics_note=ml.PERF_METRICS_NOTE,
         single_day=(len(equity_data) == 1),
         single_day_date=equity_data[0]["date"] if equity_data else None,
     )

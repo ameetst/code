@@ -42,6 +42,7 @@ class Bundle:
     # ticker -> why it can't be bought under the config this bundle was built with ("" = purchasable)
     purchase_block: pd.Series | None = None
     nifty: pd.Series | None = None   # NIFTY500 daily closes (benchmark row of the price workbook)
+    no_band: frozenset | None = None  # tickers without a circuit limit; None = STOCKDB.csv unreadable
 
 
 _cache: dict = {}
@@ -150,6 +151,7 @@ def get_bundle(cfg: dict) -> Bundle:
                 circuit_threshold=int(cfg["circuit_threshold"]),
                 stockdb_csv_path=str(STOCKDB_CSV)),
             nifty=nifty_series,
+            no_band=ml.no_band_tickers(str(STOCKDB_CSV)),
         )
         if len(_cache) >= _CACHE_MAX_ENTRIES:
             _cache.pop(next(iter(_cache)))
@@ -224,6 +226,7 @@ FULL_COLUMN_LABELS = {
     "PCT_FROM_52H": "% From 52H", "PCT_FROM_ATH": "% From ATH", "REL_52H_DD": "Rel 52H DD", "BETA": "Beta",
     "RET_2Y": "2Y Ret",
     "TURNOVER_12M": "MDTV 12M (Cr)",
+    "CIRCUIT_HITS": "Circuit Hits (UC/LC)",
 }
 SORT_OPTIONS = ["RANK", "COMPOSITE", "RES_MOM", "PCT_FROM_52H", "REL_52H_DD"]
 ELIGIBILITY_OPTIONS = ["All", "Eligible only", "Disqualified only"]
@@ -259,6 +262,11 @@ def load_ret2y(cfg: dict):
     return ml.load_ret2y_from_workbook(DATA_DIR / f"{universe}_rankings.xlsx")
 
 
+def has_circuit_counts(bundle: Bundle) -> bool:
+    """The counts need STOCKDB.csv (price bands); without it the column is hidden rather than all zero."""
+    return getattr(bundle, "no_band", None) is not None and "UC_COUNT" in bundle.result.columns
+
+
 def full_display_columns(bundle: Bundle, clenow=None, ath=None, ret2y=None) -> list[str]:
     cols = [c for c in FULL_DISPLAY_COLUMNS if c in bundle.result.columns]
     if clenow is not None and "RES_MOM" in cols:
@@ -269,10 +277,12 @@ def full_display_columns(bundle: Bundle, clenow=None, ath=None, ret2y=None) -> l
         cols.append("RET_2Y")   # after Beta (the last base column), before the Blocked column the template adds
     if "TURNOVER_12M" in bundle.result.columns:   # only when the price workbook has a VOLUME sheet
         cols.append("TURNOVER_12M")   # median daily traded value over 12 months, Rs crore
+    if has_circuit_counts(bundle):
+        cols.append("CIRCUIT_HITS")   # upper / lower circuit closes over the last 252 days
     return cols
 
 
-def sort_options(clenow=None, ath=None, ret2y=None, mdtv: bool = False) -> list[str]:
+def sort_options(clenow=None, ath=None, ret2y=None, mdtv: bool = False, circuit: bool = False) -> list[str]:
     opts = list(SORT_OPTIONS)
     if clenow is not None:
         opts.insert(opts.index("RES_MOM") + 1, "CLENOW_SCORE")
@@ -282,6 +292,8 @@ def sort_options(clenow=None, ath=None, ret2y=None, mdtv: bool = False) -> list[
         opts.append("RET_2Y")
     if mdtv:
         opts.append("TURNOVER_12M")
+    if circuit:
+        opts.append("CIRCUIT_HITS")
     return opts
 
 
@@ -316,7 +328,9 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
     `held` (a set of tickers, or None for no filter) keeps only those names; it too ignores `top_n`.
     `holdings` (the tickers held now) are highlighted; it filters nothing."""
     cols = full_display_columns(bundle, clenow, ath, ret2y)
-    df = bundle.result[[c for c in cols if c not in _WORKBOOK_COLS]].copy()
+    df = bundle.result[[c for c in cols if c not in _WORKBOOK_COLS and c != "CIRCUIT_HITS"]].copy()
+    if "CIRCUIT_HITS" in cols:
+        df["CIRCUIT_HITS"] = ml.circuit_hits_keys(bundle.result, bundle.no_band)
     df.index.name = "TICKER"
     df = df.reset_index()
     if clenow is not None:
@@ -332,7 +346,8 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
     elif eligibility == "Disqualified only":
         df = df[df["PCT_FROM_52H"] < ELIGIBLE_52H_FLOOR]
 
-    if sort_col not in sort_options(clenow, ath, ret2y, "TURNOVER_12M" in cols) or sort_col not in df.columns:
+    if (sort_col not in sort_options(clenow, ath, ret2y, "TURNOVER_12M" in cols, "CIRCUIT_HITS" in cols)
+            or sort_col not in df.columns):
         sort_col = "RANK"
     if held is not None:
         df = df[df["TICKER"].isin(held)]
@@ -373,6 +388,8 @@ def full_rankings_rows(bundle: Bundle, eligibility: str, sort_col: str,
                 cells.append(str(int(rank)) if rank is not None else "—")
             elif c == "SERIES":
                 cells.append(str(r[c]))
+            elif c == "CIRCUIT_HITS":
+                cells.append(ml.circuit_hits_text(r[c]))
             else:
                 fv = finite(r[c])
                 if fv is None:

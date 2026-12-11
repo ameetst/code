@@ -65,7 +65,9 @@ for i in range(K):
             eq_series_filter=cfg["eq_series_filter"], circuit_filter_enabled=cfg["circuit_filter_enabled"],
             circuit_threshold=cfg["circuit_threshold"], stockdb_csv_path=STOCKDB, windows=WINDOWS,
             trading_days=252, rfr_annual=0.07, signal_weights=SIGNAL_WEIGHTS, min_n=cfg["min_n"],
-            max_n=cfg["max_n"], new_entry_threshold=0.40)
+            max_n=cfg["max_n"], new_entry_threshold=cfg.get("regime_entry_threshold", 0.40),
+            dyn_n_full_score=cfg.get("regime_full_score", 0.75),
+            regime_filtered_universe=bool(cfg.get("regime_on_filtered_universe", False)))
     dyn, allow = detail["dynamic_n"], detail["allow_new"]
 
     # exits — Sharpe.py trigger chain

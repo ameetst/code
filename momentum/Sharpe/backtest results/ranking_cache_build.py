@@ -39,7 +39,7 @@ warnings.filterwarnings("ignore")
 FILE      = r"C:\Users\ameet\Documents\Github\dhan_datahq\base files\History_updated_NSEAll.xlsx"
 STOCKDB_CSV = os.path.join(SHARPE_ROOT, "STOCKDB.csv")
 LIVE_CONFIG_JSON = os.path.join(SHARPE_ROOT, "dashboard_config.json")
-CACHE_DIR = os.path.join(HERE, "ranking_cache_nseall")
+CACHE_DIR = os.path.join(HERE, os.environ.get("RANK_CACHE", "ranking_cache_nseall"))
 DATA_PKL  = os.path.join(CACHE_DIR, "_data.pkl")
 WEEKLY_PKL = os.path.join(CACHE_DIR, "_weekly.pkl")
 CONFIG_SNAPSHOT = os.path.join(CACHE_DIR, "_config.json")
@@ -181,7 +181,9 @@ def build(shard, nshards):
                 circuit_filter_enabled=cfg["circuit_filter_enabled"], circuit_threshold=cfg["circuit_threshold"],
                 stockdb_csv_path=STOCKDB_CSV, windows=SHARPE_WINDOWS, trading_days=TRADING_DAYS,
                 rfr_annual=RFR_ANNUAL, signal_weights=SIGNAL_WEIGHTS,
-                min_n=cfg["min_n"], max_n=cfg["max_n"], new_entry_threshold=NEW_ENTRY_THRESHOLD)
+                min_n=cfg["min_n"], max_n=cfg["max_n"], new_entry_threshold=cfg.get("regime_entry_threshold", NEW_ENTRY_THRESHOLD),
+                dyn_n_full_score=cfg.get("regime_full_score", 0.75),
+                regime_filtered_universe=bool(cfg.get("regime_on_filtered_universe", False)))
         vol = pd.Series(mean_vols(values[:, :idx + 1]), index=prices_df.index)
         df = result[KEEP_COLS].copy()
         df["VOL"] = vol.reindex(df.index).values

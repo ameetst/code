@@ -181,7 +181,8 @@ def full_page():
         total=total,
         default_top_n=min(_FULL_DEFAULT_TOP_N, total),
         eligibility_options=rankings.ELIGIBILITY_OPTIONS,
-        sort_options=rankings.sort_options(clenow, ath, ret2y, mdtv="TURNOVER_12M" in bundle.result.columns),
+        sort_options=rankings.sort_options(clenow, ath, ret2y, mdtv="TURNOVER_12M" in bundle.result.columns,
+                                           circuit=rankings.has_circuit_counts(bundle)),
     )
 
 
@@ -219,6 +220,7 @@ def full_table_partial():
         ret2y_flagged=int((ret2y["RET_2Y_NOTE"] != "").sum()) if ret2y is not None else 0,
         ret2y_generated=ret2y_generated.strftime("%d-%b-%y %H:%M") if ret2y_generated else None,
         mdtv_available="TURNOVER_12M" in bundle.result.columns,
+        circuit_available=rankings.has_circuit_counts(bundle),
         rows=rows,
         holdings_count=len(holdings),
         blocked=rankings.blocked_breakdown(rows),

@@ -1652,6 +1652,34 @@ def compute_circuit_hits(
     return res_df
 
 
+def no_band_tickers(stockdb_csv_path: str = "STOCKDB.csv"):
+    """Tickers STOCKDB.csv marks "No Band" (no daily circuit limit); None if the file cannot be read."""
+    try:
+        df = pd.read_csv(stockdb_csv_path)
+        flag = df["BAND"].astype(str).str.strip().str.lower() == "no band"
+        return frozenset(df.loc[flag, "SYMBOL"].astype(str).str.strip())
+    except Exception:
+        return None
+
+
+def circuit_hits_keys(result: pd.DataFrame, no_band) -> pd.Series:
+    """The Full Rankings "Circuit Hits (UC/LC)" column as one sortable number per ticker:
+    total hits + upper hits / 1000, so it orders on the total and circuit_hits_text can recover
+    both counts. NaN for a "No Band" ticker (compute_circuit_hits counts those against a 5% default,
+    which is not a circuit they have)."""
+    uc, lc = result["UC_COUNT"].astype(float), result["LC_COUNT"].astype(float)
+    return (uc + lc + uc / 1000.0).mask(result.index.isin(list(no_band or ())))
+
+
+def circuit_hits_text(key) -> str:
+    """"7 / 1" (upper / lower) from a circuit_hits_keys value; "No band" when blank."""
+    if pd.isna(key):
+        return "No band"
+    total = int(key)
+    upper = int(round((key - total) * 1000))
+    return f"{upper} / {total - upper}"
+
+
 # ── REGIME SCORE ──────────────────────────────────────────────────────────────
 
 # Default regime parameters (shared by Sharpe.py and sharpe_dashboard.py)
@@ -1961,25 +1989,21 @@ def compute_universe_rankings(
     else:
         result["MCAP_ELIGIBLE"] = True
 
-    # 4. Circuit Hit Frequency Filter
-    if circuit_filter_enabled and csv_p and csv_p.exists():
+    # 4. Circuit hit counts (always computed, Full Rankings shows them) and the optional frequency filter
+    circuit_ok = pd.Series(True, index=result.index)
+    result["UC_COUNT"]           = 0
+    result["LC_COUNT"]           = 0
+    result["TOTAL_CIRCUIT_HITS"] = 0
+    if csv_p and csv_p.exists():
         try:
             c_df = compute_circuit_hits(
                 prices_df, stock_tickers, str(csv_p), lookback_period=252)
-            result["UC_COUNT"]           = c_df["UC_COUNT"].reindex(result.index).fillna(0).astype(int)
-            result["LC_COUNT"]           = c_df["LC_COUNT"].reindex(result.index).fillna(0).astype(int)
-            result["TOTAL_CIRCUIT_HITS"] = c_df["TOTAL_CIRCUIT_HITS"].reindex(result.index).fillna(0).astype(int)
-            circuit_ok = result["TOTAL_CIRCUIT_HITS"] < circuit_threshold
+            for col in ("UC_COUNT", "LC_COUNT", "TOTAL_CIRCUIT_HITS"):
+                result[col] = c_df[col].reindex(result.index).fillna(0).astype(int)
+            if circuit_filter_enabled:
+                circuit_ok = result["TOTAL_CIRCUIT_HITS"] < circuit_threshold
         except Exception:
-            circuit_ok = pd.Series(True, index=result.index)
-            result["UC_COUNT"]           = 0
-            result["LC_COUNT"]           = 0
-            result["TOTAL_CIRCUIT_HITS"] = 0
-    else:
-        result["UC_COUNT"]           = 0
-        result["LC_COUNT"]           = 0
-        result["TOTAL_CIRCUIT_HITS"] = 0
-        circuit_ok = pd.Series(True, index=result.index)
+            pass
 
     # 5. Master Eligibility Gate & Cross-Sectional Ranking
     eligible = (result["PCT_FROM_52H"] >= -25) & adtv_ok & eq_ok & circuit_ok
@@ -2138,6 +2162,116 @@ def compute_purchase_blocks(
                 reasons[t].append(f"Circuit hits {int(h)} >= {int(circuit_threshold)}")
 
     return pd.Series({t: "; ".join(r) for t, r in reasons.items()}, index=idx, dtype=object)
+
+
+# ── PERFORMANCE METRICS ───────────────────────────────────────────────────────
+# Shared by the Performance Tracker of the webapp and both dashboards.
+
+PERF_RFR_ANNUAL        = 0.07   # risk-free rate for Sharpe / Sortino (same as the ranking's)
+PERF_TRADING_DAYS      = 252
+PERF_MIN_RETURNS       = 20     # fewer daily returns than this: the ratios are left blank
+PERF_MIN_DAYS_FOR_CAGR = 365    # CAGR and Calmar stay blank until the history spans a year
+
+PERF_METRICS_NOTE = (
+    "Daily figures use one return per trading day, annualised over 252 days, with a 7% risk-free rate; "
+    "compared with NIFTY 500. Capture = the portfolio's average return on the index's up (or down) days as a "
+    "share of the index's. A few months of history is too little to judge these ratios reliably."
+)
+
+
+def performance_daily_returns(equity_data: list) -> pd.DataFrame:
+    """One portfolio_nav / benchmark_nav return per price date, from the equity history (both NAVs start
+    at 100). Runs on weekends or holidays repeat the previous price date, so their returns are compounded
+    into it instead of counting as extra trading days."""
+    if not equity_data:
+        return pd.DataFrame(columns=["portfolio_nav", "benchmark_nav"], dtype=float)
+    df = pd.DataFrame(sorted(equity_data, key=lambda r: r["date"]))
+    nav = df[["portfolio_nav", "benchmark_nav"]].astype(float)
+    growth = nav / nav.shift(1).fillna(100.0)
+    key = df["price_date"] if "price_date" in df.columns else pd.Series(index=df.index, dtype=object)
+    return growth.groupby(key.fillna(df["date"]), sort=False).prod() - 1.0
+
+
+def performance_risk_metrics(equity_data: list) -> dict:
+    """Risk and return figures from the equity history; a value is None when it cannot be computed.
+    vol, tracking_error, cagr, up_capture and down_capture are percentages."""
+    out = dict.fromkeys(["cagr", "calmar", "sharpe", "bench_sharpe", "sortino", "bench_sortino", "vol",
+                         "bench_vol", "beta", "info_ratio", "tracking_error", "up_capture", "down_capture"])
+    rows = sorted(equity_data, key=lambda r: r["date"])
+    if not rows:
+        return out
+
+    span = (datetime.date.fromisoformat(rows[-1]["date"][:10])
+            - datetime.date.fromisoformat(rows[0]["date"][:10])).days
+    if span >= PERF_MIN_DAYS_FOR_CAGR:
+        nav = pd.Series([100.0] + [float(r["portfolio_nav"]) for r in rows])
+        out["cagr"] = ((nav.iloc[-1] / 100.0) ** (365.0 / span) - 1.0) * 100
+        max_dd = float((nav / nav.cummax() - 1.0).min()) * 100
+        if max_dd < 0:
+            out["calmar"] = out["cagr"] / abs(max_dd)
+
+    returns = performance_daily_returns(rows)
+    if len(returns) < PERF_MIN_RETURNS:
+        return out
+    port, bench = returns["portfolio_nav"], returns["benchmark_nav"]
+    rf, annual = PERF_RFR_ANNUAL / PERF_TRADING_DAYS, np.sqrt(PERF_TRADING_DAYS)
+    for prefix, r in (("", port), ("bench_", bench)):
+        sd = float(r.std())
+        out[prefix + "vol"] = sd * annual * 100
+        if sd > 1e-12:
+            out[prefix + "sharpe"] = float((r.mean() - rf) / sd * annual)
+        downside = float(np.sqrt(((r - rf).clip(upper=0) ** 2).mean()))
+        if downside > 1e-12:
+            out[prefix + "sortino"] = float((r.mean() - rf) / downside * annual)
+    if bench.var() > 1e-16:
+        out["beta"] = float(port.cov(bench) / bench.var())
+    active = port - bench
+    if active.std() > 1e-12:
+        out["tracking_error"] = float(active.std() * annual * 100)
+        out["info_ratio"] = float(active.mean() / active.std() * annual)
+    for key, days in (("up_capture", bench > 0), ("down_capture", bench < 0)):
+        if days.any():
+            out[key] = float(port[days].mean() / bench[days].mean() * 100)
+    return out
+
+
+def performance_metric_rows(equity_data: list) -> list:
+    """The metric boxes of the Performance Tracker, already formatted: two rows of four
+    {label, value, sub, tone ("pos"/"neg"/""), help} dicts, so all three apps show the same thing."""
+    m = performance_risk_metrics(equity_data)
+
+    def f(value, spec="{:.2f}"):
+        return "—" if value is None else spec.format(value)
+
+    def sign(value):
+        return "" if value is None else ("pos" if value >= 0 else "neg")
+
+    def box(label, value, help_, sub="", tone=""):
+        return {"label": label, "value": value, "sub": sub, "tone": tone, "help": help_}
+
+    def vs_index(key, spec="{:.2f}"):
+        return "" if m["bench_" + key] is None else "Nifty 500: " + spec.format(m["bench_" + key])
+
+    waiting = "" if m["cagr"] is not None else "after 1 year"
+    return [
+        [box("CAGR", f(m["cagr"], "{:+.1f}%"), "Annualised growth of the portfolio NAV.",
+             sub=waiting, tone=sign(m["cagr"])),
+         box("Calmar Ratio", f(m["calmar"]), "CAGR divided by the maximum drawdown.",
+             sub=waiting, tone=sign(m["calmar"])),
+         box("Sharpe Ratio", f(m["sharpe"]), "Return above the risk-free rate per unit of volatility.",
+             sub=vs_index("sharpe"), tone=sign(m["sharpe"])),
+         box("Sortino Ratio", f(m["sortino"]), "Like Sharpe, but only downside swings count as risk.",
+             sub=vs_index("sortino"), tone=sign(m["sortino"]))],
+        [box("Volatility", f(m["vol"], "{:.1f}%"), "Annualised swing of the daily returns.",
+             sub=vs_index("vol", "{:.1f}%")),
+         box("Beta", f(m["beta"]), "Sensitivity to NIFTY 500 (1.0 moves with the index)."),
+         box("Information Ratio", f(m["info_ratio"]), "Return above NIFTY 500 per unit of tracking error.",
+             sub="" if m["tracking_error"] is None else f"tracking error {m['tracking_error']:.1f}%",
+             tone=sign(m["info_ratio"])),
+         box("Up | Down Capture", f"{f(m['up_capture'], '{:.0f}%')} | {f(m['down_capture'], '{:.0f}%')}",
+             "Share of the index's average rise on its up days, and of its fall on its down days.",
+             sub="vs Nifty 500")],
+    ]
 
 
 # ── PORTFOLIO NAV MOVING AVERAGE ──────────────────────────────────────────────

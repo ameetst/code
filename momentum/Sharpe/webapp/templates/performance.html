@@ -27,6 +27,18 @@
     </div>
   </div>
 
+  {% for row in metric_rows %}
+  <div class="metric-row metric-row-4">
+    {% for b in row %}
+    <div class="metric" title="{{ b.help }}">
+      <p class="metric-label">{{ b.label }}</p>
+      <p class="metric-value {{ 'value-' ~ b.tone if b.tone }}">{{ b.value }}{% if b.sub %} <span class="metric-note">{{ b.sub }}</span>{% endif %}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+  <p class="caption">{{ metrics_note }}</p>
+
   <script id="equity-chart-data" type="application/json">{{ view.records_json|safe }}</script>
   <div id="equity-chart-root"></div>
   <script src="{{ url_for('static', filename='js/equity_chart.js') }}"></script>

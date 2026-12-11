@@ -205,6 +205,9 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
             ["MDTV 12M (Cr)", "Median daily traded value (close x volume) in Rs crore over the last 252 trading days. "
                               "Blank with under 20 days of data. Unlike the others in this table, the same figure also "
                               "feeds the Liquidity (MDTV) filter below."],
+            ["Circuit Hits (UC/LC)", "Days in the last 252 that closed at the upper / lower circuit, using the stock's "
+                                     "current price band (5% if unlisted). \"No band\" stocks have no circuit limit. "
+                                     "The optional circuit filter below uses the total."],
         ]},
     ]})
 
@@ -419,7 +422,9 @@ def build_sections(cfg: dict, live: dict | None = None) -> list[dict]:
                               "eligibility, sort, search by ticker, or show current holdings only."],
             ["Configuration", "Every adjustable setting described above, plus the read-only strategy parameters."],
             ["Performance Tracker", "Portfolio value against the NIFTY 500 benchmark, both starting at 100, with "
-                                    "alpha, maximum drawdown and the 50-day average of the portfolio value."],
+                                    "alpha, maximum drawdown and the 50-day average of the portfolio value. Above the "
+                                    "graph: Sharpe, Sortino, volatility, beta, information ratio and up and down capture. "
+                                    "CAGR and Calmar stay blank until a year of history exists."],
             ["Co-relation Matrix", "How closely your holdings move together: full-year correlation (252 days) below "
                                    "the diagonal, and the last 60 days above it, coloured by how much it changed."],
             ["Tracker (webapp only)", "Stocks you follow from a given day without buying them, e.g. a top-N name "

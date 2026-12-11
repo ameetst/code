@@ -33,7 +33,7 @@ import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CACHE_DIR = os.path.join(HERE, "ranking_cache_nseall")
+CACHE_DIR = os.path.join(HERE, os.environ.get("RANK_CACHE", "ranking_cache_nseall"))
 OUT_DIR = os.path.join(HERE, "sweep_hold_buffer_x_lock")
 
 warnings.filterwarnings("ignore")
@@ -82,7 +82,28 @@ def load_cache(max_weeks=None):
                 nifty=w["nifty_w"].values, dates=w["valid_dates"])
 
 
-def simulate(cache, buffer, lock, rel_dd=LIVE_RELDD, resmom_thr=None, entry_mode="fill"):
+def full_weights(raw, cap):
+    """Spread 100% in proportion to raw scores with no name above cap (cash remains only if n*cap < 1)."""
+    pos = {t: (v if v == v and v > 0 else 0.0) for t, v in raw.items()}
+    if sum(pos.values()) <= 0:
+        pos = {t: 1.0 for t in raw}
+    out, free, left = {}, dict(pos), 1.0
+    while free:
+        tot = sum(free.values())
+        w = {t: (left * v / tot if tot > 0 else left / len(free)) for t, v in free.items()}
+        over = [t for t in w if w[t] > cap + 1e-12]
+        if not over:
+            out.update(w)
+            break
+        for t in over:
+            out[t] = cap
+            left -= cap
+            del free[t]
+    return out
+
+
+def simulate(cache, buffer, lock, rel_dd=LIVE_RELDD, resmom_thr=None, entry_mode="fill",
+             all_slots=False, full_cap=None):
     buf = NOBUF if buffer is None else buffer
     wpx, row, nifty = cache["wpx"], cache["row"], cache["nifty"]
     cash_wk = (1.0 + LIQUID_YIELD_PA) ** (1 / 52) - 1.0
@@ -91,10 +112,13 @@ def simulate(cache, buffer, lock, rel_dd=LIVE_RELDD, resmom_thr=None, entry_mode
     eq, nq, held_n, turn = [], [], [], []
     spells = []
     exits = dict(h52=0, flt=0, reldd=0, rank=0)
+    invested, allowed = [], []
 
     for i, r in enumerate(cache["prepared"]):
         t_date, dyn, allow = r["date"], r["dynamic_n"], r["allow_new"]
         rank_d, pct_d, reldd_d = r["rank"], r["pct"], r["reldd"]
+        if all_slots and allow:
+            dyn = MAX_N
         nxt = []
         for tk, st in cur.items():
             held = (t_date - st[0]).days
@@ -149,6 +173,16 @@ def simulate(cache, buffer, lock, rel_dd=LIVE_RELDD, resmom_thr=None, entry_mode
             capped = min(MAX_WT, nw)
             new[tk] = [cur[tk][0] if tk in cur else t_date, capped, cur[tk][2] if tk in cur else i]
 
+        if full_cap is not None:
+            if allow and new:                       # regime on: deploy 100%
+                fw = full_weights(raw, full_cap)
+                for tk in new:
+                    new[tk][1] = fw[tk]
+            else:                                   # regime off: keep survivors' weights, no top-ups
+                for tk in new:
+                    new[tk][1] = cur[tk][1]
+        invested.append(sum(s[1] for s in new.values())); allowed.append(bool(allow))
+
         if (not allow) and not new:
             gross = cash_wk
         else:
@@ -179,7 +213,7 @@ def simulate(cache, buffer, lock, rel_dd=LIVE_RELDD, resmom_thr=None, entry_mode
         cur = new
 
     return dict(equity=np.array(eq), nifty=np.array(nq), held=np.array(held_n), turnover=np.array(turn),
-                spells=np.array(spells), exits=exits)
+                spells=np.array(spells), exits=exits, invested=np.array(invested), allowed=np.array(allowed))
 
 
 def metrics(cache, sim):

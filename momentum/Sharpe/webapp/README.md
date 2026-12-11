@@ -184,9 +184,13 @@ Done:
   A possible split/bonus in the window shows a warning sign and the note as the hover text.
   **MDTV 12M (Cr)** (after 2Y Ret, before Blocked, sortable) is `TURNOVER_12M` from the ranking result
   (`ml.compute_turnover`: median close x volume over 252 days, Rs crore); hidden without a VOLUME sheet.
+  **Circuit Hits (UC/LC)** (after MDTV, sortable on the total) shows `UC_COUNT` / `LC_COUNT`, now computed
+  whether or not the circuit filter is on; "No Band" tickers say so instead of a count.
   **Current holdings only** (checkbox, `?held=1`) keeps just the names in the trade log's open positions
   (`actions.current_holdings`); it combines with Eligibility / Sort / Search and, like search, ignores Show top N.
-- **Performance Tracker** — NAV/alpha/drawdown metric cards, the equity curve (same hover
+- **Performance Tracker** — NAV/alpha/drawdown metric cards, two rows of risk and return
+  metrics (`ml.performance_metric_rows`, shared with both dashboards; CAGR and Calmar blank until the
+  history spans a year), the equity curve (same hover
   crosshair + tooltip as the Streamlit version, now `static/js/equity_chart.js` instead of a
   `components.html()` blob), and the collapsible daily-NAV table. Handles the 0/1/2+ day
   states the same way the dashboard does.

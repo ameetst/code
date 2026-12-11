@@ -199,6 +199,9 @@ code { background: var(--surface2); border-radius: 4px; padding: 1px 5px; font-s
 
 /* ── Performance metric coloring ────────────────────────────────────────── */
 .metric-sub { font-size: 14px; font-weight: 600; }
+.metric-note { font-size: 12px; font-weight: 500; color: var(--muted); margin-left: 4px; }
+.metric-row-4 { grid-template-columns: repeat(4, 1fr); margin-bottom: 12px; }
+@media (max-width: 900px) { .metric-row-4 { grid-template-columns: repeat(2, 1fr); } }
 .value-pos { color: var(--good); }
 .value-neg { color: var(--bad); }
 

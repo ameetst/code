@@ -1997,6 +1997,7 @@ with tab_calcs:
     with fc2:
         top_n_show = st.slider("Show top N", 10, len(result),
                                 min(100, len(result)), 10, disabled=bool(_search_terms) or _held_only)
+    _no_band = ml.no_band_tickers(str(band_csv))   # None: no price bands, so the circuit column is hidden
     with fc3:
         sort_col = st.selectbox("Sort by",
                                  ["RANK", "COMPOSITE", "RES_MOM"]
@@ -2005,7 +2006,8 @@ with tab_calcs:
                                  + (["PCT_FROM_ATH"] if _ath is not None else [])
                                  + ["REL_52H_DD"]
                                  + (["2Y Ret"] if _ret2y is not None else [])
-                                 + (["MDTV 12M (Cr)"] if "TURNOVER_12M" in result.columns else []))
+                                 + (["MDTV 12M (Cr)"] if "TURNOVER_12M" in result.columns else [])
+                                 + (["Circuit Hits (UC/LC)"] if _no_band is not None else []))
     with fc4:
         st.text_input("Search ticker", key="full_rank_search", placeholder="e.g. SBC, HFCL",
                       help="Case-insensitive, partial match; separate several with commas or spaces. "
@@ -2030,6 +2032,8 @@ with tab_calcs:
         calcs_df["2Y Ret"] = 1.0 + _ret2y["RET_2Y"].reindex(calcs_df.index) / 100.0
     if "TURNOVER_12M" in result.columns:   # median daily traded value over 12 months, Rs crore
         calcs_df["MDTV 12M (Cr)"] = result["TURNOVER_12M"].reindex(calcs_df.index)
+    if _no_band is not None:   # numeric underneath (sorts on total hits), shown as "upper / lower"
+        calcs_df["Circuit Hits (UC/LC)"] = ml.circuit_hits_keys(result, _no_band).reindex(calcs_df.index)
     _ret2y_flagged = ({t for t, n in _ret2y["RET_2Y_NOTE"].items() if n} if _ret2y is not None else set())
     calcs_df.index.name = "TICKER"
     calcs_df = calcs_df.reset_index()
@@ -2105,7 +2109,9 @@ with tab_calcs:
                        f"(Show top N is ignored while searching).")
 
     st.dataframe(
-        calcs_df.style.apply(style_calcs, axis=1).format(fmt, na_rep="—"),
+        calcs_df.style.apply(style_calcs, axis=1).format(fmt, na_rep="—")
+        .format(ml.circuit_hits_text, na_rep="No band",
+                subset=[c for c in ["Circuit Hits (UC/LC)"] if c in calcs_df.columns]),
         use_container_width=True, hide_index=True, height=600)
 
     if _clenow is not None:
@@ -2143,6 +2149,13 @@ with tab_calcs:
                    "filter uses.")
     else:
         st.caption("MDTV 12M (Cr) is not shown: the price workbook has no VOLUME sheet.")
+
+    if _no_band is not None:
+        st.caption("Circuit Hits (UC/LC) = days in the last 252 that closed at the upper / lower circuit, judged by "
+                   "the stock's current price band in STOCKDB.csv (5% if it is not listed there). “No band” = no "
+                   "circuit limit. Sorting uses the total of the two.")
+    else:
+        st.caption("Circuit Hits (UC/LC) is not shown: STOCKDB.csv (price bands) could not be read.")
 
     if _n_blocked:
         _blk = calcs_df["Blocked"]
@@ -2453,6 +2466,21 @@ with tab_perf:
                 f"</div>", unsafe_allow_html=True)
 
         st.markdown("")
+
+        # Risk and return metrics (shared with the webapp: ml.performance_metric_rows)
+        _tones = {"pos": "color:#067647;", "neg": "color:#B42318;", "": ""}
+        for _row in ml.performance_metric_rows(_eq_data):
+            for _col, _b in zip(st.columns(4), _row):
+                with _col:
+                    st.markdown(
+                        f"<div title='{html.escape(_b['help'], quote=True)}' "
+                        f"style='background-color:#F4F5F8; border-radius:8px; padding:7px 14px; margin-bottom:8px;'>"
+                        f"<p style='font-size:14px; color:#5E6878; margin:0 0 1px 0; line-height:1.3;'>{_b['label']}</p>"
+                        f"<p style='font-size:19px; font-weight:700; margin:0; white-space:nowrap; overflow:hidden; "
+                        f"text-overflow:ellipsis; {_tones[_b['tone']]}'>{_b['value']} "
+                        f"<span style='font-size:12px; font-weight:500; color:#5E6878;'>{_b['sub']}</span></p>"
+                        f"</div>", unsafe_allow_html=True)
+        st.caption(ml.PERF_METRICS_NOTE)
 
         # Equity Curve Chart — custom HTML/SVG component (equity_chart.py),
         # daily resolution with a hover crosshair + per-series tooltip.

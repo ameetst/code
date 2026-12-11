@@ -774,5 +774,37 @@
     "Momentum": 0.46,
     "Dynamic N": 21,
     "Regime Universe": "filtered"
+  },
+  {
+    "date": "2026-12-08",
+    "Composite": 0.4915,
+    "Breadth": 0.604,
+    "Momentum": 0.44,
+    "Dynamic N": 21,
+    "Regime Universe": "filtered"
+  },
+  {
+    "date": "2026-12-09",
+    "Composite": 0.499,
+    "Breadth": 0.609,
+    "Momentum": 0.444,
+    "Dynamic N": 21,
+    "Regime Universe": "filtered"
+  },
+  {
+    "date": "2026-12-10",
+    "Composite": 0.4983,
+    "Breadth": 0.607,
+    "Momentum": 0.439,
+    "Dynamic N": 21,
+    "Regime Universe": "filtered"
+  },
+  {
+    "date": "2026-12-11",
+    "Composite": 0.4843,
+    "Breadth": 0.602,
+    "Momentum": 0.441,
+    "Dynamic N": 21,
+    "Regime Universe": "filtered"
   }
 ]

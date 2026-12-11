@@ -17,7 +17,11 @@
   // always sort to the end, regardless of direction -- common spreadsheet convention.
   function sortKey(text) {
     const raw = (text || "").trim();
-    if (raw === "" || raw === "—") return { blank: true };
+    if (raw === "" || raw === "—" || raw === "No band") return { blank: true };
+
+    // "7 / 1" (upper / lower circuit hits): order on the total, then on the upper count.
+    const pair = raw.match(/^(\d+) \/ (\d+)$/);
+    if (pair) return { blank: false, num: Number(pair[1]) + Number(pair[2]) + Number(pair[1]) / 1000 };
 
     // Also accepts price multiples ("27.65x", "0.55x ⚠" -- the 2Y Ret column, whose
     // ⚠ marks a possible split/bonus) so they sort by value, not as text.
